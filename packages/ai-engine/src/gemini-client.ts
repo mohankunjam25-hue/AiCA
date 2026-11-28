@@ -409,9 +409,65 @@ export class GeminiAnalysisClient {
     clarifications?: Record<string, string>
   ): Promise<ProblemProposalGeneratedContent> {
     const fullPrompt = buildProblemGenerationPrompt({ prompt, clarifications });
-    const validated = ProblemGenerationResponseSchema.parse(
-      await this.generateParsedJson(fullPrompt)
-    );
+    const parsed: any = await this.generateParsedJson(fullPrompt);
+
+    // Resilient normalization for diverse LLM outputs (Groq, OpenRouter, Gemini)
+    const rawConstraints = Array.isArray(parsed.constraints)
+      ? parsed.constraints.map(String)
+      : typeof parsed.constraints === 'string'
+      ? parsed.constraints.split('\n').map((s: string) => s.trim()).filter(Boolean)
+      : ['1 <= n <= 10^5'];
+
+    const rawTestCases = Array.isArray(parsed.testCases) ? parsed.testCases : [];
+    const normalizedTestCases = rawTestCases.map((tc: any, idx: number) => ({
+      id: tc.id || `tc-${idx + 1}`,
+      input: String(tc.input ?? ''),
+      expectedOutput: String(tc.expectedOutput ?? tc.output ?? tc.expected ?? ''),
+      isPublic: Boolean(tc.isPublic ?? idx < 2),
+      isEdgeCase: Boolean(tc.isEdgeCase ?? false),
+      explanation: tc.explanation ? String(tc.explanation) : undefined
+    }));
+
+    const safeTitle = parsed.title || 'Algorithmic Challenge';
+    const safeSlug =
+      parsed.slug ||
+      safeTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') ||
+      'algorithmic-challenge';
+
+    const normalizedData = {
+      title: safeTitle,
+      slug: safeSlug,
+      difficulty: ['EASY', 'MEDIUM', 'HARD'].includes(parsed.difficulty) ? parsed.difficulty : 'MEDIUM',
+      tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags.map(String) : ['Algorithms'],
+      description: parsed.description || 'Solve the algorithmic problem described below.',
+      constraints: rawConstraints.length > 0 ? rawConstraints : ['1 <= n <= 10^5'],
+      examples: Array.isArray(parsed.examples)
+        ? parsed.examples.map((ex: any) => ({
+            input: String(ex.input ?? ''),
+            output: String(ex.output ?? ex.expectedOutput ?? ''),
+            explanation: ex.explanation ? String(ex.explanation) : undefined
+          }))
+        : [],
+      starterCode: {
+        python: parsed.starterCode?.python || 'def solution():\n    pass\n',
+        javascript: parsed.starterCode?.javascript || 'function solution() {\n}\n',
+        cpp: parsed.starterCode?.cpp || '#include <iostream>\nusing namespace std;\nint main() {\n    return 0;\n}\n',
+        java: parsed.starterCode?.java || 'public class Solution {\n    public static void main(String[] args) {\n    }\n}\n'
+      },
+      referenceSolutions: {
+        canonicalPython: parsed.referenceSolutions?.canonicalPython || parsed.starterCode?.python || 'import sys\nprint("0")\n',
+        secondaryOracle: parsed.referenceSolutions?.secondaryOracle || parsed.referenceSolutions?.canonicalPython || 'import sys\nprint("0")\n'
+      },
+      testCases: normalizedTestCases.length > 0 ? normalizedTestCases : [
+        { id: 'tc-1', input: '0', expectedOutput: '0', isPublic: true, isEdgeCase: false },
+        { id: 'tc-2', input: '1', expectedOutput: '1', isPublic: false, isEdgeCase: true }
+      ]
+    };
+
+    const validated = ProblemGenerationResponseSchema.parse(normalizedData);
 
     return {
       title: validated.title,

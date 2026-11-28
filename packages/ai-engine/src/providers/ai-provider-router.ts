@@ -229,6 +229,12 @@ export class AiProviderRouter {
       temperature: 0.2
     };
 
+    if (provider.name === 'groq') {
+      body.max_completion_tokens = 8192;
+    } else {
+      body.max_tokens = 8192;
+    }
+
     if (useJsonObjectFormat) {
       body.response_format = { type: 'json_object' };
     }
@@ -262,11 +268,24 @@ export class AiProviderRouter {
     }
     if (!res.ok) {
       const errMsg = data?.error?.message || data?.message || `HTTP ${res.status} from ${provider.name}`;
+      // If Groq's validator failed but gave failed_generation containing salvageable JSON
+      if (data?.error?.failed_generation && typeof data.error.failed_generation === 'string') {
+        try {
+          const cleaned = cleanJsonText(data.error.failed_generation);
+          JSON.parse(cleaned);
+          return cleaned;
+        } catch {
+          // If unparseable, fall through
+        }
+      }
+
       // Some open-source free models reject strict response_format=json_object -> retry once without it
       if (
         res.status === 400 &&
         useJsonObjectFormat &&
-        (errMsg.toLowerCase().includes('response_format') || errMsg.toLowerCase().includes('json_object'))
+        (errMsg.toLowerCase().includes('response_format') ||
+         errMsg.toLowerCase().includes('json_object') ||
+         errMsg.toLowerCase().includes('json_validate_failed'))
       ) {
         return this.callOpenAICompatible(provider, prompt, timeoutMs, false);
       }
@@ -289,7 +308,7 @@ export class AiProviderRouter {
     timeoutMs = 15000
   ): Promise<string> {
     const ai = this.getGeminiClient(provider.apiKey, timeoutMs);
-    const config: Record<string, any> = { responseMimeType: 'application/json' };
+    const config: Record<string, any> = { responseMimeType: 'application/json', maxOutputTokens: 8192 };
     if (geminiResponseSchema) {
       config.responseSchema = geminiResponseSchema;
     }
