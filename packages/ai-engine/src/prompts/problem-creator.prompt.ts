@@ -49,18 +49,19 @@ INSTRUCTIONS:
 2. Classify difficulty strictly as "EASY", "MEDIUM", or "HARD".
 3. Provide relevant algorithmic tags (e.g., ["Arrays", "Hash-Table"]).
 4. Formulate a clear, elegant Markdown Description explaining the mathematical/computational task clearly without ambiguity.
-5. Explicitly state mathematical Constraints (e.g., "1 <= nums.length <= 10^5", "-10^9 <= nums[i] <= 10^9").
-6. Provide 2 to 3 detailed Examples with step-by-step Explanations.
-7. Provide clean starter code in Python, JavaScript, C++, and Java with proper standard I/O or function signature.
+5. Explicitly state mathematical Constraints as an array of constraint strings (e.g., ["1 <= nums.length <= 10^5", "-10^9 <= nums[i] <= 10^9"]).
+6. Provide 2 detailed Examples with step-by-step Explanations.
+7. Provide clean, concise starter code in Python, JavaScript, C++, and Java with proper standard I/O or function signature.
 8. CRITICAL - DUAL REFERENCE SOLUTIONS FOR DIFFERENTIAL TESTING:
-   - "canonicalPython": The optimal reference solution in Python 3.11 (e.g. using hash map or dynamic programming). Must read from sys.stdin and print to sys.stdout.
-   - "secondaryOracle": An independent, clean secondary solution (e.g. in Python or C++) using an alternative or simpler brute-force/procedural algorithm to act as an independent differential test oracle.
+   - "canonicalPython": The optimal reference solution in Python 3.11 (reads from sys.stdin and prints to sys.stdout).
+   - "secondaryOracle": An independent, clean secondary solution (in Python or C++) acting as a differential verification oracle.
 9. TEST SUITE:
-   Generate between 10 to 14 diverse test cases:
-   - 2 Public sample cases (isPublic: true).
-   - 4 Standard hidden test cases (isPublic: false, isEdgeCase: false).
-   - 4 Boundary & Edge test cases (isPublic: false, isEdgeCase: true) covering empty arrays, single elements, negative bounds, identical values.
-   - 2 Large stress cases to verify time complexity boundaries.
-10. Ensure input strings match standard line-separated format (e.g. array length, then array elements, then target).
+   Generate between 4 to 6 diverse, concise test cases:
+   - 2 Public sample cases (isPublic: true, isEdgeCase: false).
+   - 2 Standard hidden test cases (isPublic: false, isEdgeCase: false).
+   - 2 Boundary & Edge test cases (isPublic: false, isEdgeCase: true) covering minimum constraints or boundary values.
+10. CRITICAL - FORMATTING:
+   - All test case "input" and "expectedOutput" values MUST be plain string literals. DO NOT write code expressions, string concatenations ("+" or ".join"), or oversized stress matrices in the JSON string.
+   - Keep starter code, reference solutions, and test cases concise so the complete JSON response fits comfortably within output token limits.
 11. Return ONLY a valid JSON object strictly adhering to the ProblemGeneration schema.`;
 }
