@@ -238,6 +238,45 @@ export function DashboardPage() {
   const accuracyRate = stats.total > 0 ? Math.round((acceptedCount / stats.total) * 100) : 0;
   const catalogTotal = catalogProblems.length || 8;
   const completionPercentage = Math.round((stats.solved / catalogTotal) * 100);
+  const isAllCompleted = catalogTotal > 0 && stats.solved >= catalogTotal;
+
+  // Dynamically compute topic mastery from catalog problems and solved set
+  const topicMasteryList = useMemo(() => {
+    const topicMap: Record<string, { total: number; solved: number }> = {};
+    for (const p of catalogProblems) {
+      const isSolved = acceptedProblemTitles.has(p.title);
+      const tags = p.tags && p.tags.length > 0 ? p.tags : ['Algorithms'];
+      for (const t of tags) {
+        if (!topicMap[t]) topicMap[t] = { total: 0, solved: 0 };
+        topicMap[t].total += 1;
+        if (isSolved) topicMap[t].solved += 1;
+      }
+    }
+
+    const items = Object.entries(topicMap)
+      .map(([name, data]) => ({
+        name,
+        total: data.total,
+        solved: data.solved,
+        percent: isAllCompleted
+          ? 100
+          : data.total > 0
+          ? Math.round((data.solved / data.total) * 100)
+          : 0
+      }))
+      .filter((i) => i.total >= 1)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 4);
+
+    if (items.length >= 2) return items;
+
+    return [
+      { name: 'Arrays & Two Pointers', percent: isAllCompleted ? 100 : Math.min(100, Math.round(completionPercentage * 1.1)) },
+      { name: 'Strings & Hashing', percent: isAllCompleted ? 100 : Math.min(100, Math.round(completionPercentage * 0.95)) },
+      { name: 'Control Flow & Logic', percent: isAllCompleted ? 100 : Math.min(100, Math.round(completionPercentage * 1.05)) },
+      { name: 'Asymptotic Optimization', percent: isAllCompleted ? 100 : Math.min(100, Math.round(completionPercentage * 0.8)) }
+    ];
+  }, [catalogProblems, acceptedProblemTitles, isAllCompleted, completionPercentage]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -293,15 +332,69 @@ export function DashboardPage() {
           >
             Profile Settings
           </Link>
-          <Link
-            to="/problems"
-            className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1.5"
-          >
-            Solve Next Problem
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          {isAllCompleted ? (
+            <Link
+              to="/leaderboard"
+              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1.5"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-200" />
+              Check Ranking
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          ) : (
+            <Link
+              to="/problems"
+              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1.5"
+            >
+              Solve Next Problem
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       </div>
+
+      {/* 1.5 Milestone Celebration Banner (Triggered when 100% challenges are solved) */}
+      {isAllCompleted && (
+        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-amber-500/10 to-indigo-500/10 border border-emerald-500/30 dark:border-emerald-500/20 shadow-xs relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold text-[#1f2328] dark:text-[#f0f6fc] flex items-center gap-1.5">
+                  Curriculum Conquered! All {catalogTotal} Challenges Mastered
+                  <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+                </h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                  AST GRADE A+
+                </span>
+              </div>
+              <p className="text-xs text-[#57606a] dark:text-[#8b949e] max-w-2xl leading-relaxed">
+                You have solved every core challenge in the catalog with deterministic compiler verification. Next, take on Asymptotic Optimization Quests, explore Step-by-Step Algorithms, or climb the Global Leaderboard.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <Link
+              to="/algorithms"
+              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] hover:border-[#0969da] dark:hover:border-[#58a6ff] hover:text-[#0969da] dark:hover:text-[#58a6ff] transition flex items-center gap-1 shadow-2xs"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#0969da]" />
+              Visualizer
+            </Link>
+            <Link
+              to="/leaderboard"
+              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-200" />
+              Leaderboard
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* 2. Key Metrics Row: 4 Compact GitHub Metric Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -316,12 +409,21 @@ export function DashboardPage() {
               {stats.solved}
             </span>
             <span className="text-xs text-[#57606a] dark:text-[#8b949e] font-mono">
-              / {catalogTotal} challenges
+              / {catalogTotal} {isAllCompleted ? 'Mastered' : 'challenges'}
             </span>
+            {isAllCompleted && (
+              <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 ml-auto">
+                100% 🏆
+              </span>
+            )}
           </div>
           <div className="w-full bg-[#eaeef2] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
             <div
-              className="bg-[#2ea043] h-full rounded-full transition-all duration-500"
+              className={`h-full rounded-full transition-all duration-500 ${
+                isAllCompleted
+                  ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                  : 'bg-[#2ea043]'
+              }`}
               style={{ width: `${Math.min(100, Math.max(5, completionPercentage))}%` }}
             />
           </div>
@@ -551,21 +653,99 @@ export function DashboardPage() {
 
         {/* Right Column (Span 1) */}
         <div className="space-y-6">
-          {/* C. Recommended Challenges */}
+          {/* C. Recommended Challenges / Mastery Quests */}
           <div className="rounded-md bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs overflow-hidden">
             <div className="p-3.5 border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between bg-[#f6f8fa] dark:bg-[#161b22]">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#9a6700] dark:text-[#d29922]" />
                 <h3 className="text-xs font-bold text-[#1f2328] dark:text-[#f0f6fc] uppercase tracking-wider">
-                  Recommended Challenges
+                  {isAllCompleted ? 'Mastery Quests' : 'Recommended Challenges'}
                 </h3>
               </div>
+              {isAllCompleted && (
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-bold">
+                  LEVEL 2
+                </span>
+              )}
             </div>
 
             <div className="p-3 space-y-2.5">
               {recommendedChallenges.length === 0 ? (
-                <div className="text-xs text-[#57606a] dark:text-[#8b949e] py-3 text-center">
-                  All catalog challenges completed!
+                <div className="space-y-2.5">
+                  {/* Quest 1: Asymptotic Refactoring */}
+                  <div className="p-3 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <TrendingUp className="w-4 h-4 text-[#1a7f37] dark:text-[#3fb950] shrink-0" />
+                        <span className="font-bold text-xs text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                          Asymptotic Refactoring Quest
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full border text-[#1a7f37] dark:text-[#3fb950] bg-[#dafbe1] dark:bg-[#2ea04326] border-[#4ac26b66] dark:border-[#2ea0434d]">
+                        GRADE A+
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57606a] dark:text-[#8b949e] leading-relaxed">
+                      Revisit earlier solutions to optimize complexity from O(N²) to O(N) or O(1) space with AI Code Evolution feedback.
+                    </p>
+                    <Link
+                      to={catalogProblems[0]?.slug ? `/workspace/${catalogProblems[0].slug}` : '/problems'}
+                      className="w-full flex items-center justify-center gap-1.5 py-1 text-center rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#eaeef2] dark:hover:bg-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] text-xs font-semibold transition cursor-pointer"
+                    >
+                      Refactor for Grade A+
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+
+                  {/* Quest 2: Visualizer */}
+                  <div className="p-3 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Compass className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff] shrink-0" />
+                        <span className="font-bold text-xs text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                          Interactive Algorithm Visualizer
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full border text-[#0969da] dark:text-[#58a6ff] bg-[#ddf4ff] dark:bg-[#0969da26] border-[#54aeff66] dark:border-[#0969da4d]">
+                        ANIMATED
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57606a] dark:text-[#8b949e] leading-relaxed">
+                      Watch variable mutations, memory pointers, and recursion call-stacks frame-by-frame in real time.
+                    </p>
+                    <Link
+                      to="/algorithms"
+                      className="w-full flex items-center justify-center gap-1.5 py-1 text-center rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#eaeef2] dark:hover:bg-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] text-xs font-semibold transition cursor-pointer"
+                    >
+                      Launch Visualizer
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+
+                  {/* Quest 3: Custom Practice Lab */}
+                  <div className="p-3 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Code2 className="w-4 h-4 text-[#8250df] dark:text-[#a371f7] shrink-0" />
+                        <span className="font-bold text-xs text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                          Fork to Practice Lab
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full border text-[#8250df] dark:text-[#a371f7] bg-[#fbefff] dark:bg-[#8250df26] border-[#d2a8ff66] dark:border-[#8250df4d]">
+                        SANDBOX
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57606a] dark:text-[#8b949e] leading-relaxed">
+                      Test custom edge-cases, edit test suites, and benchmark corner conditions in ephemeral sandboxes.
+                    </p>
+                    <Link
+                      to="/problems"
+                      className="w-full flex items-center justify-center gap-1.5 py-1 text-center rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#eaeef2] dark:hover:bg-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] text-xs font-semibold transition cursor-pointer"
+                    >
+                      Browse Problems to Fork
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 recommendedChallenges.map((prob) => (
@@ -621,43 +801,44 @@ export function DashboardPage() {
 
           {/* D. Topic Mastery Breakdown */}
           <div className="p-4 rounded-md bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs space-y-3">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff]" />
-              <h3 className="text-xs font-bold text-[#1f2328] dark:text-[#f0f6fc] uppercase tracking-wider">
-                Topic Mastery
-              </h3>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff]" />
+                <h3 className="text-xs font-bold text-[#1f2328] dark:text-[#f0f6fc] uppercase tracking-wider">
+                  Topic Mastery
+                </h3>
+              </div>
+              {isAllCompleted && (
+                <span className="text-[10px] font-mono font-bold text-[#1a7f37] dark:text-[#3fb950] flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  100% MASTERED
+                </span>
+              )}
             </div>
 
             <div className="space-y-3 text-xs">
-              <div>
-                <div className="flex items-center justify-between text-[#57606a] dark:text-[#8b949e] font-mono mb-1">
-                  <span>Arrays & Hashing</span>
-                  <span>75%</span>
+              {topicMasteryList.map((topic) => (
+                <div key={topic.name}>
+                  <div className="flex items-center justify-between text-[#57606a] dark:text-[#8b949e] font-mono mb-1">
+                    <span className="truncate pr-2">{topic.name}</span>
+                    <span className="font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                      {topic.percent}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-[#eaeef2] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        topic.percent === 100
+                          ? 'bg-[#2ea043]'
+                          : topic.percent >= 50
+                          ? 'bg-[#0969da]'
+                          : 'bg-[#bb8009]'
+                      }`}
+                      style={{ width: `${Math.max(5, topic.percent)}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full bg-[#eaeef2] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#2ea043] h-full rounded-full w-3/4" />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-[#57606a] dark:text-[#8b949e] font-mono mb-1">
-                  <span>Two Pointers & Sliding Window</span>
-                  <span>50%</span>
-                </div>
-                <div className="w-full bg-[#eaeef2] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#0969da] h-full rounded-full w-1/2" />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-[#57606a] dark:text-[#8b949e] font-mono mb-1">
-                  <span>Dynamic Programming</span>
-                  <span>25%</span>
-                </div>
-                <div className="w-full bg-[#eaeef2] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#bb8009] h-full rounded-full w-1/4" />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
