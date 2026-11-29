@@ -10,7 +10,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+      className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[9999] flex flex-col-reverse gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
     >
       {toasts.map((item: ToastItem) => {
         const isError = item.type === 'error';
@@ -21,7 +21,7 @@ export function ToastContainer() {
           <div
             key={item.id}
             role={isError || isWarning ? 'alert' : 'status'}
-            className={`pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-xl shadow-xl border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-2 text-xs ${
+            className={`pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-xl shadow-2xl border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-bottom-2 text-xs ${
               isError
                 ? 'bg-[#ffebe9] dark:bg-[#1f1214] border-[#ff818280] text-[#cf222e] dark:text-[#ff7b72]'
                 : isSuccess

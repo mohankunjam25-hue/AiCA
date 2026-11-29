@@ -2,7 +2,6 @@ import React, { useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { TopHeader } from './components/TopHeader';
-import { StudentViewBanner } from './components/StudentViewBanner';
 import { MobileBottomNav } from './components/mobile/MobileBottomNav';
 
 const SidebarDrawer = React.lazy(() =>
@@ -103,9 +102,6 @@ function AppLayout() {
 
       {/* Global Non-blocking Notification Toasts */}
       <ToastContainer />
-
-      {/* Student View Persistent Preview Banner */}
-      <StudentViewBanner />
 
       {/* Top Utility Header Bar with Profile & Logout dropdown */}
       {!isAuthPage && (
