@@ -811,7 +811,7 @@ export function WorkspacePage() {
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Problem</span>
+              <span>{t('tabDescription')}</span>
             </button>
             <button
               type="button"
@@ -838,7 +838,7 @@ export function WorkspacePage() {
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Report</span>
+              <span>{t('tabEvaluation')}</span>
               {report && (
                 <span className="w-1.5 h-1.5 rounded-full bg-[#2ea043]" />
               )}
@@ -857,7 +857,7 @@ export function WorkspacePage() {
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              <span>History</span>
+              <span>{t('tabSubmissions')}</span>
             </button>
           </div>
 
@@ -873,8 +873,8 @@ export function WorkspacePage() {
                   ? 'bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs'
                   : 'text-[#656d76] dark:text-[#848d97] hover:text-[#1f2328] dark:hover:text-[#e6edf3] hover:bg-[#eaeef2] dark:hover:bg-[#21262d]'
               }`}
-              title="Problem Description"
-              aria-label="Problem Description"
+              title={t('tabDescription')}
+              aria-label={t('tabDescription')}
             >
               <BookOpen className="w-3.5 h-3.5" />
             </button>
@@ -888,8 +888,8 @@ export function WorkspacePage() {
                   ? 'bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs'
                   : 'text-[#656d76] dark:text-[#848d97] hover:text-[#1f2328] dark:hover:text-[#e6edf3] hover:bg-[#eaeef2] dark:hover:bg-[#21262d]'
               }`}
-              title="Evaluation Report"
-              aria-label="Evaluation Report"
+              title={t('tabEvaluation')}
+              aria-label={t('tabEvaluation')}
             >
               <FileText className="w-3.5 h-3.5" />
               {report && (
@@ -907,8 +907,8 @@ export function WorkspacePage() {
                   ? 'bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs'
                   : 'text-[#656d76] dark:text-[#848d97] hover:text-[#1f2328] dark:hover:text-[#e6edf3] hover:bg-[#eaeef2] dark:hover:bg-[#21262d]'
               }`}
-              title="Compare Approaches"
-              aria-label="Compare Approaches"
+              title={t('tabCompare')}
+              aria-label={t('tabCompare')}
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
             </button>
@@ -923,8 +923,8 @@ export function WorkspacePage() {
                   ? 'bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs'
                   : 'text-[#656d76] dark:text-[#848d97] hover:text-[#1f2328] dark:hover:text-[#e6edf3] hover:bg-[#eaeef2] dark:hover:bg-[#21262d]'
               }`}
-              title="Past Submissions"
-              aria-label="Past Submissions"
+              title={t('tabSubmissions')}
+              aria-label={t('tabSubmissions')}
             >
               <History className="w-3.5 h-3.5" />
               {pastSubmissions.length > 0 && (

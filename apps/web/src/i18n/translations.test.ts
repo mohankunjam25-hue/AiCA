@@ -16,7 +16,12 @@ describe('i18n Multilingual Support (English, Hindi, Hinglish)', () => {
     'examples',
     'langEn',
     'langHi',
-    'langHinglish'
+    'langHinglish',
+    'adminTitle',
+    'enterpriseOps',
+    'authorBenchmarkProblem',
+    'totalRegisteredStudents',
+    'pageTitleAdmin'
   ];
 
   it('contains complete dictionary keys for English', () => {
