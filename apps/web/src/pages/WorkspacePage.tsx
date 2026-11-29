@@ -38,6 +38,7 @@ import {
   LANGUAGE_CONFIGS
 } from '@aica/shared';
 import { MonacoWorkspace } from '../components/MonacoWorkspace';
+import { ProblemDescriptionRenderer } from '../components/ProblemDescriptionRenderer';
 import { useClipboard, useWorkspaceSplitter, useKeyboardShortcuts } from '../hooks';
 
 const ShareProblemModal = React.lazy(() =>
@@ -1005,8 +1006,8 @@ export function WorkspacePage() {
                 </div>
               </div>
 
-              <div className="prose dark:prose-invert text-sm text-[#24292f] dark:text-[#c9d1d9] leading-relaxed whitespace-pre-wrap">
-                {problem.description}
+              <div className="prose dark:prose-invert text-sm text-[#24292f] dark:text-[#c9d1d9] leading-relaxed">
+                <ProblemDescriptionRenderer content={problem.description} />
               </div>
 
               {/* Examples (GitHub Code Block Style) */}
