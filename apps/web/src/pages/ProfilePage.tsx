@@ -44,6 +44,7 @@ import { useThemeStore } from '../store/useThemeStore';
 import { useEditorPreferencesStore } from '../store/useEditorPreferencesStore';
 import { api } from '../services/api';
 import { calculateUserBadges, DynamicBadge } from '../utils/badgeCalculator';
+import { AchievementShowcaseModal } from '../components/AchievementShowcaseModal';
 import { getErrorMessage } from '../utils/errorUtils';
 import { useIsMobile, useCatalogSummary } from '../hooks';
 
@@ -90,6 +91,7 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [selectedBadge, setSelectedBadge] = useState<DynamicBadge | null>(null);
 
   // Sub-navigation state for 2-Pane nested layout
   const [infoSubTab, setInfoSubTab] = useState<'metrics' | 'dossier' | 'skills' | 'all'>('metrics');
@@ -365,6 +367,7 @@ export function ProfilePage() {
             avatarUrl={profile?.avatarUrl || avatarUrl}
             activityStats={activityStats}
             badges={dynamicBadges}
+            onSelectBadge={(b) => setSelectedBadge(b)}
             submissions={realSubmissions}
             theme={theme}
             setTheme={setTheme}
@@ -431,6 +434,31 @@ export function ProfilePage() {
                       ? 'Knight'
                       : 'Challenger'} • {activityStats.solved} Solved
                   </span>
+
+                  {/* Unlocked Badges Showcase Mini-Bar */}
+                  {dynamicBadges.filter((b) => b.unlocked).length > 0 && (
+                    <div className="flex items-center gap-1.5 pl-1">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Trophies:</span>
+                      <div className="flex items-center gap-1">
+                        {dynamicBadges
+                          .filter((b) => b.unlocked)
+                          .map((b) => {
+                            const Icon = b.icon;
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                onClick={() => setSelectedBadge(b)}
+                                title={`${b.name} (${b.rarity}) - Click to inspect trophy`}
+                                className={`w-6 h-6 rounded-lg bg-gradient-to-tr ${b.color} text-white flex items-center justify-center shadow-xs hover:scale-115 hover:shadow-md transition-all cursor-pointer`}
+                              >
+                                <Icon className="w-3.5 h-3.5" />
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -1805,53 +1833,85 @@ export function ProfilePage() {
                         return (
                           <div
                             key={badge.id}
-                            className={`p-5 rounded-xl border transition flex items-start gap-4 ${
+                            onClick={() => setSelectedBadge(badge)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedBadge(badge);
+                              }
+                            }}
+                            className={`group p-5 rounded-xl border transition-all duration-200 flex flex-col justify-between gap-3 cursor-pointer hover:scale-[1.015] hover:shadow-lg active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                               badge.unlocked
-                                ? 'bg-white dark:bg-[#161b22] border-[#d0d7de] dark:border-[#30363d] shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500'
-                                : 'bg-[#f6f8fa]/50 dark:bg-[#161b22]/40 border-dashed border-[#d0d7de] dark:border-[#30363d] opacity-75'
+                                ? 'bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-[#161b22] dark:via-[#161b22] dark:to-emerald-950/20 border-emerald-300 dark:border-emerald-700/60 shadow-xs hover:border-emerald-500 dark:hover:border-emerald-400 hover:shadow-emerald-500/10'
+                                : 'bg-[#f6f8fa]/50 dark:bg-[#161b22]/40 border-dashed border-[#d0d7de] dark:border-[#30363d] opacity-75 hover:opacity-100 hover:border-slate-400'
                             }`}
                           >
-                            <div
-                              className={`w-12 h-12 rounded-xl bg-gradient-to-tr ${badge.color} text-white flex items-center justify-center shrink-0 shadow-xs`}
-                            >
-                              <IconComponent className="w-6 h-6" />
+                            <div className="flex items-start gap-3.5">
+                              <div
+                                className={`w-12 h-12 rounded-xl bg-gradient-to-tr ${badge.color} text-white flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform`}
+                              >
+                                <IconComponent className="w-6 h-6 drop-shadow-sm" />
+                              </div>
+
+                              <div className="space-y-1 flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <h4 className="text-sm font-bold text-[#1f2328] dark:text-[#f0f6fc] truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                    {badge.name}
+                                  </h4>
+                                  {badge.unlocked ? (
+                                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-1.5 py-0.5 rounded shrink-0 flex items-center gap-1">
+                                      <Sparkles className="w-2.5 h-2.5 text-emerald-500" />
+                                      {badge.earnedAt || 'Unlocked'}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-mono text-[#57606a] dark:text-[#8b949e] shrink-0">
+                                      Locked
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Rarity & Percentile */}
+                                <div className="flex items-center gap-1.5 text-[10px] text-[#57606a] dark:text-[#8b949e]">
+                                  <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                    {badge.rarity}
+                                  </span>
+                                  <span>&bull;</span>
+                                  <span>{badge.rarityPercentile}</span>
+                                </div>
+
+                                <p className="text-xs text-[#57606a] dark:text-[#8b949e] leading-relaxed line-clamp-2">
+                                  {badge.description}
+                                </p>
+                              </div>
                             </div>
 
-                            <div className="space-y-1.5 flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
-                                <h4 className="text-sm font-bold text-[#1f2328] dark:text-[#f0f6fc] truncate">
-                                  {badge.name}
-                                </h4>
-                                {badge.unlocked ? (
-                                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-1.5 py-0.5 rounded shrink-0">
-                                    Unlocked
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] font-mono text-[#57606a] dark:text-[#8b949e] shrink-0">
-                                    Locked
-                                  </span>
-                                )}
+                            {/* Dynamic Progress Indicator */}
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60 space-y-1.5">
+                              <div className="flex items-center justify-between text-[10px] font-mono text-[#57606a] dark:text-[#8b949e]">
+                                <span>{badge.progressText}</span>
+                                <span>{badge.percent}%</span>
                               </div>
-                              <p className="text-xs text-[#57606a] dark:text-[#8b949e] leading-relaxed line-clamp-2">
-                                {badge.description}
-                              </p>
-                              
-                              {/* Dynamic Progress Indicator */}
-                              <div className="pt-1 space-y-1">
-                                <div className="flex items-center justify-between text-[10px] font-mono text-[#57606a] dark:text-[#8b949e]">
-                                  <span>{badge.progressText}</span>
-                                  <span>{badge.percent}%</span>
-                                </div>
-                                <div className="w-full h-1.5 rounded-full bg-[#eaeef2] dark:bg-[#21262d] overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-500 ${
-                                      badge.unlocked
-                                        ? 'bg-emerald-500'
-                                        : 'bg-gradient-to-r from-blue-500 to-indigo-500'
-                                    }`}
-                                    style={{ width: `${badge.percent}%` }}
-                                  />
-                                </div>
+                              <div className="w-full h-1.5 rounded-full bg-[#eaeef2] dark:bg-[#21262d] overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-500 ${
+                                    badge.unlocked
+                                      ? 'bg-emerald-500'
+                                      : 'bg-gradient-to-r from-blue-500 to-indigo-500'
+                                  }`}
+                                  style={{ width: `${badge.percent}%` }}
+                                />
+                              </div>
+
+                              {/* Reward Sneak Peek & Click CTA */}
+                              <div className="pt-1 flex items-center justify-between text-[10px]">
+                                <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                                  +{badge.xpReward} XP &bull; {badge.titleReward}
+                                </span>
+                                <span className="text-slate-400 dark:text-slate-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 font-medium transition-colors">
+                                  Inspect &rarr;
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -2017,6 +2077,14 @@ export function ProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Achievement Trophy Showcase Modal */}
+      <AchievementShowcaseModal
+        badge={selectedBadge}
+        isOpen={!!selectedBadge}
+        onClose={() => setSelectedBadge(null)}
+        username={user?.username}
+      />
     </div>
   );
 }
