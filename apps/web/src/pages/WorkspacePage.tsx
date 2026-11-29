@@ -39,6 +39,8 @@ import {
 } from '@aica/shared';
 import { MonacoWorkspace } from '../components/MonacoWorkspace';
 import { ProblemDescriptionRenderer } from '../components/ProblemDescriptionRenderer';
+import { LanguageSelector } from '../components/LanguageSelector';
+import { useTranslation } from '../i18n/translations';
 import { useClipboard, useWorkspaceSplitter, useKeyboardShortcuts } from '../hooks';
 
 const ShareProblemModal = React.lazy(() =>
@@ -255,6 +257,61 @@ export function WorkspacePage() {
   const [generatingComparison, setGeneratingComparison] = useState(false);
   const [mobileWorkspaceTab, setMobileWorkspaceTab] = useState<'problem' | 'editor'>('editor');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  // Multilingual i18n & On-Demand Problem Translation
+  const { t, currentLanguage } = useTranslation();
+  const [isTranslating, setIsTranslating] = useState(false);
+
+  useEffect(() => {
+    if (!problem?.id || currentLanguage === 'en') return;
+
+    const existingTranslation = problem.translations?.[currentLanguage];
+    if (existingTranslation?.description) {
+      return;
+    }
+
+    let isCancelled = false;
+    setIsTranslating(true);
+
+    api
+      .post(`/problems/${problem.id}/translate`, { targetLang: currentLanguage })
+      .then((res) => {
+        if (!isCancelled && res.data?.data?.translation) {
+          const newTranslation = res.data.data.translation;
+          setProblem((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              translations: {
+                ...(prev.translations || {}),
+                [currentLanguage]: newTranslation
+              }
+            };
+          });
+        }
+      })
+      .catch((err) => {
+        console.warn(`[WorkspacePage] Translation to ${currentLanguage} failed:`, err.message);
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsTranslating(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [problem?.id, currentLanguage]);
+
+  const activeTranslation =
+    currentLanguage !== 'en' ? problem?.translations?.[currentLanguage] : undefined;
+  const displayedTitle = activeTranslation?.title || problem?.title || '';
+  const displayedDescription = activeTranslation?.description || problem?.description || '';
+  const displayedConstraints =
+    activeTranslation?.constraints && activeTranslation.constraints.length > 0
+      ? activeTranslation.constraints
+      : problem?.constraints || [];
 
   // Dynamic Browser Tab Title for Social & Deep Link Context
   useEffect(() => {
@@ -992,27 +1049,39 @@ export function WorkspacePage() {
                 </div>
               )}
 
-              <div>
-                <h2 className="text-xl font-bold text-[#1f2328] dark:text-[#e6edf3]">{problem.title}</h2>
-                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  {problem.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs px-2.5 py-0.5 rounded-full bg-[#ddf4ff] text-[#0969da] dark:bg-[#388bfd1a] dark:text-[#58a6ff] border border-transparent dark:border-[#388bfd40] font-medium"
-                    >
-                      {t}
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-[#1f2328] dark:text-[#e6edf3]">{displayedTitle}</h2>
+                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                    {problem.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="text-xs px-2.5 py-0.5 rounded-full bg-[#ddf4ff] text-[#0969da] dark:bg-[#388bfd1a] dark:text-[#58a6ff] border border-transparent dark:border-[#388bfd40] font-medium"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="shrink-0 flex items-center gap-2">
+                  {isTranslating && (
+                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-medium animate-pulse flex items-center gap-1">
+                      <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                      Translating...
                     </span>
-                  ))}
+                  )}
+                  <LanguageSelector variant="pills" />
                 </div>
               </div>
 
               <div className="prose dark:prose-invert text-sm text-[#24292f] dark:text-[#c9d1d9] leading-relaxed">
-                <ProblemDescriptionRenderer content={problem.description} />
+                <ProblemDescriptionRenderer content={displayedDescription} />
               </div>
 
               {/* Examples (GitHub Code Block Style) */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold text-[#57606a] dark:text-[#8b949e] uppercase tracking-wider">Examples</h3>
+                <h3 className="text-xs font-bold text-[#57606a] dark:text-[#8b949e] uppercase tracking-wider">{t('examples')}</h3>
                 {problem.examples.map((ex, idx) => (
                   <div key={idx} className="p-3.5 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] text-xs font-mono space-y-2">
                     <div>
@@ -1040,9 +1109,9 @@ export function WorkspacePage() {
 
               {/* Constraints */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold text-[#57606a] dark:text-[#8b949e] uppercase tracking-wider">Constraints</h3>
+                <h3 className="text-xs font-bold text-[#57606a] dark:text-[#8b949e] uppercase tracking-wider">{t('constraints')}</h3>
                 <ul className="list-disc list-inside text-xs text-[#57606a] dark:text-[#8b949e] space-y-1 font-mono">
-                  {problem.constraints.map((c, idx) => (
+                  {displayedConstraints.map((c, idx) => (
                     <li key={idx}>{c}</li>
                   ))}
                 </ul>
@@ -1050,8 +1119,8 @@ export function WorkspacePage() {
 
               {/* Benchmarks (GitHub Alert Box) */}
               <div className="p-3.5 rounded-md bg-[#ddf4ff40] dark:bg-[#388bfd1a] border border-[#54aeff66] dark:border-[#388bfd40] border-l-4 border-l-[#0969da] dark:border-l-[#2f81f7] text-xs text-[#0969da] dark:text-[#58a6ff] space-y-1">
-                <span className="font-semibold block text-[#1f2328] dark:text-[#e6edf3]">Execution Sandbox Limits:</span>
-                <div className="text-[#57606a] dark:text-[#8b949e]">Time Limit: {problem.timeLimitMs}ms &bull; Memory Limit: {Math.round(problem.memoryLimitKb / 1024)}MB</div>
+                <span className="font-semibold block text-[#1f2328] dark:text-[#e6edf3]">{t('executionLimits')}:</span>
+                <div className="text-[#57606a] dark:text-[#8b949e]">{t('timeLimit')}: {problem.timeLimitMs}ms &bull; {t('memoryLimit')}: {Math.round(problem.memoryLimitKb / 1024)}MB</div>
                 <div className="text-[#57606a] dark:text-[#8b949e]">Optimal Benchmark Target: {problem.benchmarks?.targetTimeMs || 15}ms</div>
               </div>
             </div>

@@ -7,9 +7,17 @@ export interface DiagnosticPromptContext {
   verdict: string;
   failedTestSummary?: string;
   errorMessage?: string;
+  languagePreference?: 'en' | 'hi' | 'hinglish';
 }
 
 export function buildDiagnosticPrompt(ctx: DiagnosticPromptContext): string {
+  const lang = ctx.languagePreference || 'en';
+  const langInstruction =
+    lang === 'hinglish'
+      ? `Write "codeSummary", "rootCauseBug", "edgeCaseVulnerability", and "socraticHint" in friendly, engaging engineering Hinglish (Hindi written in Latin characters, e.g., "Aapka code edge case n == 0 par index out of range de raha hai. Sochiye ki agar input empty array ho toh..."). Keep code identifiers and complexity in standard English.`
+      : lang === 'hi'
+      ? `Write "codeSummary", "rootCauseBug", "edgeCaseVulnerability", and "socraticHint" in clear Hindi (Devanagari script), while keeping code identifiers in Latin.`
+      : `Provide all explanations and hints in clear, professional English.`;
   return `You are a Patient and Rigorous Computer Science Educator.
 The student submitted code that failed with verdict: ${ctx.verdict}.
 
@@ -32,7 +40,8 @@ INSTRUCTIONS:
 3. Provide Socratic guidance: ask a thought-provoking question to help the student debug it themselves.
 4. CRITICAL RULE: DO NOT provide the complete correct code solution. Do not leak hidden test case values.
 5. Determine the asymptotic complexity of the ATTEMPTED algorithm.
-6. Return ONLY a valid JSON object matching this schema:
+6. ${langInstruction}
+7. Return ONLY a valid JSON object matching this schema:
 {
   "codeSummary": "Brief overview of the student code",
   "attemptedComplexity": {

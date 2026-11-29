@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { ProblemModel } from '../models/mongodb/problem.model.js';
 import { SubmissionModel } from '../models/mongodb/submission.model.js';
 import { CacheService } from '../services/cache.service.js';
+import { GeminiAnalysisClient } from '@aica/ai-engine';
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -12,6 +13,8 @@ import {
   ProblemQuerySchema,
   ProblemListItem
 } from '@aica/shared';
+
+const problemGeminiClient = new GeminiAnalysisClient();
 
 function checkMongoReady(res: Response): boolean {
   if (mongoose.connection.readyState !== 1) {
@@ -734,5 +737,69 @@ export async function getAdminProblemById(req: Request, res: Response): Promise<
   } catch (err: any) {
     console.error('[ProblemController] getAdminProblemById error:', err.message);
     res.status(500).json(createErrorResponse('INTERNAL_ERROR', 'Failed to retrieve full problem', [{ issue: err.message }]));
+  }
+}
+
+export async function translateProblem(req: Request, res: Response): Promise<void> {
+  const id = String(req.params.id || '');
+  const { targetLang } = req.body;
+
+  if (!id) {
+    res.status(400).json(createErrorResponse('VALIDATION_ERROR', 'Problem ID or slug is required'));
+    return;
+  }
+
+  if (targetLang !== 'hi' && targetLang !== 'hinglish') {
+    res.status(400).json(createErrorResponse('VALIDATION_ERROR', 'targetLang must be "hi" or "hinglish"'));
+    return;
+  }
+
+  try {
+    const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { slug: id };
+    const problem = await ProblemModel.findOne(query);
+
+    if (!problem) {
+      res.status(404).json(createErrorResponse('NOT_FOUND', 'Problem not found'));
+      return;
+    }
+
+    // Check if translation is already cached in MongoDB
+    const existingTranslation = (problem.translations as any)?.[targetLang];
+    if (existingTranslation && existingTranslation.description) {
+      res.json(createSuccessResponse({
+        targetLang,
+        translation: existingTranslation,
+        fromCache: true
+      }));
+      return;
+    }
+
+    // Translate via Gemini client
+    const translation = await problemGeminiClient.translateProblemContent(
+      {
+        title: problem.title,
+        description: problem.description,
+        constraints: problem.constraints,
+        examples: problem.examples
+      },
+      targetLang
+    );
+
+    // Save translation in MongoDB for future 0ms instant hits
+    if (!problem.translations) {
+      (problem as any).translations = {};
+    }
+    (problem as any).translations[targetLang] = translation;
+    problem.markModified('translations');
+    await problem.save();
+
+    res.json(createSuccessResponse({
+      targetLang,
+      translation,
+      fromCache: false
+    }));
+  } catch (err: any) {
+    console.error('[ProblemController] Translation failed:', err);
+    res.status(500).json(createErrorResponse('TRANSLATION_ERROR', 'Failed to generate problem translation'));
   }
 }

@@ -3,6 +3,7 @@ import {
   getProblems,
   getCatalogSummary,
   getProblemById,
+  translateProblem,
   createProblem,
   updateProblem,
   deleteProblem,
@@ -23,6 +24,7 @@ router.get('/admin/:id', authenticateToken, requireRole('ADMIN', 'INSTRUCTOR'), 
 
 // Public problem detail (with optional auth so admins can preview unpublished problems)
 router.get('/:id', optionalAuth, getProblemById);
+router.post('/:id/translate', optionalAuth, translateProblem);
 
 // Admin / Instructor problem management
 router.post('/', authenticateToken, requireRole('ADMIN', 'INSTRUCTOR'), createProblem);

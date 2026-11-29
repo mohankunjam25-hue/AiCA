@@ -66,6 +66,13 @@ export interface ProblemExample {
   explanation?: string;
 }
 
+export interface ProblemTranslation {
+  title?: string;
+  description: string;
+  constraints?: string[];
+  examples?: ProblemExample[];
+}
+
 export interface ProblemBenchmarks {
   targetTimeMs: number;
   pythonMultiplier: number;
@@ -100,6 +107,10 @@ export interface Problem {
   isCustomPractice?: boolean;
   practiceVisibility?: PracticeVisibility;
   forkedFromProblemId?: string;
+  translations?: {
+    hi?: ProblemTranslation;
+    hinglish?: ProblemTranslation;
+  };
   authorMetadata?: {
     username?: string;
     role?: string;

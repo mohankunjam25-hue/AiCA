@@ -547,4 +547,67 @@ Return JSON only, with exactly these fields: isAlgorithm (boolean), name, catego
       AlgorithmGenerationSchema.parse(parsed);
     });
   }
+
+  public async translateProblemContent(
+    problemData: {
+      title: string;
+      description: string;
+      constraints?: string[];
+      examples?: Array<{ input: string; output: string; explanation?: string }>;
+    },
+    targetLang: 'hi' | 'hinglish'
+  ): Promise<{
+    title: string;
+    description: string;
+    constraints?: string[];
+    examples?: Array<{ input: string; output: string; explanation?: string }>;
+  }> {
+    const isHinglish = targetLang === 'hinglish';
+    const langInstructions = isHinglish
+      ? 'Translate the problem into engaging, colloquial HINGLISH (Hindi written using the English Latin alphabet, as spoken by Indian developers and engineering college students, e.g., "Aapko ek array diya gaya hai..."). Keep variable names, code blocks, and math terms unchanged.'
+      : 'Translate the problem into clear, natural HINDI (हिन्दी, in Devanagari script). Keep code tokens, variable names, and mathematical expressions in Latin script intact.';
+
+    const prompt = `You are an expert bilingual algorithms educator for a coding platform.
+${langInstructions}
+
+Problem Title:
+${problemData.title}
+
+Problem Description:
+${problemData.description}
+
+Constraints:
+${(problemData.constraints || []).join('\n')}
+
+Examples:
+${JSON.stringify(problemData.examples || [], null, 2)}
+
+Return ONLY a valid JSON object with these keys:
+{
+  "title": "Translated Title",
+  "description": "Translated Markdown Description",
+  "constraints": ["Translated constraint 1"],
+  "examples": [
+    { "input": "keep exact input", "output": "keep exact output", "explanation": "translated explanation" }
+  ]
+}`;
+
+    try {
+      const parsed = await this.generateParsedJson(prompt);
+      return {
+        title: typeof parsed.title === 'string' ? parsed.title : problemData.title,
+        description: typeof parsed.description === 'string' ? parsed.description : problemData.description,
+        constraints: Array.isArray(parsed.constraints) ? parsed.constraints.map(String) : problemData.constraints,
+        examples: Array.isArray(parsed.examples) ? parsed.examples : problemData.examples
+      };
+    } catch (err) {
+      console.warn('[GeminiAnalysisClient] Problem translation failed, returning original:', err);
+      return {
+        title: problemData.title,
+        description: problemData.description,
+        constraints: problemData.constraints,
+        examples: problemData.examples
+      };
+    }
+  }
 }
