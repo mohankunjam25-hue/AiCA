@@ -19,9 +19,14 @@ export const LoginRequestSchema = z.object({
   password: z.string().min(1, 'Password is required')
 });
 
-export const GoogleAuthRequestSchema = z.object({
-  credential: z.string().min(1, 'Google credential token is required')
-});
+export const GoogleAuthRequestSchema = z
+  .object({
+    credential: z.string().optional(),
+    accessToken: z.string().optional()
+  })
+  .refine((data) => Boolean(data.credential || data.accessToken), {
+    message: 'Either Google credential or accessToken is required'
+  });
 
 export type RegisterRequestDto = z.infer<typeof RegisterRequestSchema>;
 export type LoginRequestDto = z.infer<typeof LoginRequestSchema>;

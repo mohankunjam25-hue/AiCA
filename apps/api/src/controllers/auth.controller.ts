@@ -283,12 +283,21 @@ export async function googleAuth(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const { credential } = parseResult.data;
+  const { credential, accessToken } = parseResult.data;
 
-  // 1. Sub-millisecond In-Memory Verification with JWKS Caching
+  // 1. Verify either ID Token (credential) or Access Token (useGoogleLogin)
   let verifiedGoogleUser;
   try {
-    verifiedGoogleUser = await GoogleAuthService.verifyCredential(credential);
+    if (credential) {
+      verifiedGoogleUser = await GoogleAuthService.verifyCredential(credential);
+    } else if (accessToken) {
+      verifiedGoogleUser = await GoogleAuthService.verifyAccessToken(accessToken);
+    } else {
+      res.status(400).json(
+        createErrorResponse('VALIDATION_ERROR', 'Google credential or accessToken is required')
+      );
+      return;
+    }
   } catch (verifyErr: any) {
     const isGoogleAccountErr =
       verifyErr.message?.includes('Google') ||

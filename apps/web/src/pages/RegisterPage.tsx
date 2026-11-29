@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { api } from '../services/api';
@@ -17,8 +17,17 @@ export function RegisterPage() {
   const [searchParams] = useSearchParams();
   const redirectUrl = searchParams.get('redirect');
 
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+
+  // Fast redirect if user is already authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigate(redirectUrl || '/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, user, redirectUrl, navigate]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
