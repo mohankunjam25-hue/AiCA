@@ -142,6 +142,14 @@ export interface ProblemListItem {
     isAIAssisted?: boolean;
   };
   totalTestCases?: number;
+  translations?: {
+    hi?: {
+      title?: string;
+    };
+    hinglish?: {
+      title?: string;
+    };
+  };
 }
 
 export interface ProblemProposalClarification {

@@ -13,25 +13,26 @@ import {
   Circle,
 } from 'lucide-react';
 import { ProblemListItem, ProblemDifficulty } from '@aica/shared';
+import { useTranslation } from '../i18n/translations';
 
-function getDifficultyBadge(diff: ProblemDifficulty) {
+function getDifficultyBadge(diff: ProblemDifficulty, t: (key: any) => string) {
   switch (diff) {
     case 'EASY':
       return (
         <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#dafbe1] dark:bg-[#2ea04326] text-[#1a7f37] dark:text-[#3fb950] border border-[#4ac26b66] dark:border-[#2ea0434d]">
-          Easy
+          {t('easy')}
         </span>
       );
     case 'MEDIUM':
       return (
         <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#fff8c5] dark:bg-[#bb800926] text-[#9a6700] dark:text-[#d29922] border border-[#d4a72c66] dark:border-[#bb80094d]">
-          Medium
+          {t('medium')}
         </span>
       );
     case 'HARD':
       return (
         <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#ffebe9] dark:bg-[#f8514926] text-[#cf222e] dark:text-[#f85149] border border-[#ff818266] dark:border-[#f851494d]">
-          Hard
+          {t('hard')}
         </span>
       );
   }
@@ -49,6 +50,8 @@ export interface ProblemItemRowProps {
 const areProblemPropsEqual = (prev: ProblemItemRowProps, next: ProblemItemRowProps) =>
   prev.indexNumber === next.indexNumber &&
   prev.prob.id === next.prob.id &&
+  prev.prob.title === next.prob.title &&
+  prev.prob.translations === next.prob.translations &&
   prev.prob.userStatus === next.prob.userStatus &&
   prev.prob.acceptanceRate === next.prob.acceptanceRate &&
   prev.prob.totalSubmissions === next.prob.totalSubmissions &&
@@ -67,6 +70,12 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
   onDeletePractice,
   onOpenCodeModal,
 }: ProblemItemRowProps) {
+  const { t, currentLanguage } = useTranslation();
+  const displayTitle =
+    (currentLanguage !== 'en' && prob.translations?.[currentLanguage]?.title)
+      ? prob.translations[currentLanguage]!.title
+      : prob.title;
+
   return (
     <div className="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-xl p-4.5 hover:border-[#0969da] dark:hover:border-[#58a6ff] hover:shadow-sm transition group flex flex-col justify-between">
       <div>
@@ -75,15 +84,15 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
           <div className="flex items-center gap-1.5 flex-wrap">
             {prob.userStatus === 'SOLVED' ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dafbe1] dark:bg-[#2ea04326] text-[#1a7f37] dark:text-[#3fb950] border border-[#4ac26b66] dark:border-[#2ea0434d]">
-                <CheckCircle2 className="w-3 h-3" /> Solved
+                <CheckCircle2 className="w-3 h-3" /> {t('solved')}
               </span>
             ) : prob.userStatus === 'ATTEMPTED' ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fff8c5] dark:bg-[#bb800926] text-[#9a6700] dark:text-[#d29922] border border-[#d4a72c66] dark:border-[#bb80094d]">
-                <Clock className="w-3 h-3" /> In-Progress
+                <Clock className="w-3 h-3" /> {t('inProgress')}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#f6f8fa] dark:bg-[#21262d] text-[#656d76] dark:text-[#848d97] border border-[#d0d7de] dark:border-[#30363d]">
-                <Sparkles className="w-3 h-3 text-indigo-500" /> New
+                <Sparkles className="w-3 h-3 text-indigo-500" /> {t('newProblem')}
               </span>
             )}
 
@@ -94,7 +103,7 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
             )}
           </div>
 
-          {getDifficultyBadge(prob.difficulty)}
+          {getDifficultyBadge(prob.difficulty, t)}
         </div>
 
         {/* Problem Title */}
@@ -105,14 +114,14 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
           <span className="font-mono text-[#656d76] dark:text-[#848d97] text-xs mr-1.5">
             {indexNumber}.
           </span>
-          {prob.title}
+          {displayTitle}
         </Link>
 
         {/* Personal Metrics Annotation */}
         {prob.userStatus === 'SOLVED' && prob.bestRuntimeMs !== undefined && (
           <div className="mt-2 text-[11px] font-mono text-[#1a7f37] dark:text-[#3fb950] flex items-center gap-2">
             <span className="flex items-center gap-1">
-              <Zap className="w-3 h-3" /> Best: {prob.bestRuntimeMs}ms
+              <Zap className="w-3 h-3" /> {t('best')}: {prob.bestRuntimeMs}ms
             </span>
             {prob.bestMemoryKb ? <span>• {Math.round(prob.bestMemoryKb / 1024)} MB</span> : null}
           </div>
@@ -121,7 +130,7 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
         {prob.userStatus === 'ATTEMPTED' && prob.lastVerdict && (
           <div className="mt-2 text-[11px] font-mono text-[#cf222e] dark:text-[#f85149] flex items-center gap-1">
             <AlertCircle className="w-3 h-3" />
-            <span>Last Error: {prob.lastVerdict.replace(/_/g, ' ')}</span>
+            <span>{t('lastError')}: {prob.lastVerdict.replace(/_/g, ' ')}</span>
           </div>
         )}
 
@@ -143,7 +152,7 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
       {/* Card Bottom Actions */}
       <div className="mt-4 pt-3 border-t border-[#d0d7de]/60 dark:border-[#30363d] flex items-center justify-between">
         <span className="text-[11px] font-mono text-[#656d76] dark:text-[#848d97]">
-          {prob.acceptanceRate ? `${prob.acceptanceRate}%` : '58%'} pass • {prob.totalSubmissions || 24} runs
+          {prob.acceptanceRate ? `${prob.acceptanceRate}%` : '58%'} {t('pass')} • {prob.totalSubmissions || 24} {t('runs')}
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -188,7 +197,7 @@ export const ProblemGridCard = React.memo(function ProblemGridCard({
             }`}
           >
             <span>
-              {prob.userStatus === 'SOLVED' ? 'Solve Again' : prob.userStatus === 'ATTEMPTED' ? 'Resume' : 'Start'}
+              {prob.userStatus === 'SOLVED' ? t('solveAgain') : prob.userStatus === 'ATTEMPTED' ? t('resume') : t('start')}
             </span>
             <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
           </Link>
@@ -206,27 +215,33 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
   onDeletePractice,
   onOpenCodeModal,
 }: ProblemItemRowProps) {
+  const { t, currentLanguage } = useTranslation();
+  const displayTitle =
+    (currentLanguage !== 'en' && prob.translations?.[currentLanguage]?.title)
+      ? prob.translations[currentLanguage]!.title
+      : prob.title;
+
   return (
     <div className="grid grid-cols-12 px-4 py-3 items-center hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition group text-xs">
       {/* Column 1: Status Badge */}
       <div className="col-span-2 sm:col-span-1 flex justify-center">
         {prob.userStatus === 'SOLVED' ? (
           <span
-            title="Solved"
+            title={t('solved')}
             className="inline-flex items-center justify-center p-1 rounded-full bg-[#dafbe1] dark:bg-[#2ea04326] text-[#1a7f37] dark:text-[#3fb950] border border-[#4ac26b66] dark:border-[#2ea0434d]"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
           </span>
         ) : prob.userStatus === 'ATTEMPTED' ? (
           <span
-            title={`Attempted: ${prob.lastVerdict || 'In Progress'}`}
+            title={`${t('inProgress')}: ${prob.lastVerdict || 'In Progress'}`}
             className="inline-flex items-center justify-center p-1 rounded-full bg-[#fff8c5] dark:bg-[#bb800926] text-[#9a6700] dark:text-[#d29922] border border-[#d4a72c66] dark:border-[#bb80094d]"
           >
             <Clock className="w-3.5 h-3.5" />
           </span>
         ) : (
           <span
-            title="Unattempted"
+            title={t('statusTodo')}
             className="inline-flex items-center justify-center p-1 rounded-full bg-[#f6f8fa] dark:bg-[#21262d] text-[#656d76] dark:text-[#848d97] border border-[#d0d7de] dark:border-[#30363d]"
           >
             <Circle className="w-3 h-3 text-[#d0d7de] dark:text-[#30363d]" />
@@ -244,7 +259,7 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
             <span className="font-mono text-[#656d76] dark:text-[#848d97] text-[11px] mr-1.5">
               {indexNumber}.
             </span>
-            {prob.title}
+            {displayTitle}
           </Link>
           {prob.isCustomPractice && (
             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 shrink-0">
@@ -254,14 +269,14 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-          {prob.tags.slice(0, 3).map((t) => (
+          {prob.tags.slice(0, 3).map((tTag) => (
             <button
-              key={t}
+              key={tTag}
               type="button"
-              onClick={() => onSelectTag(t)}
+              onClick={() => onSelectTag(tTag)}
               className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#f6f8fa] dark:bg-[#0d1117] text-[#656d76] dark:text-[#848d97] border border-[#d0d7de]/70 dark:border-[#30363d] hover:border-[#0969da] hover:text-[#0969da] transition cursor-pointer"
             >
-              {t}
+              {tTag}
             </button>
           ))}
 
@@ -284,7 +299,7 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
 
       {/* Column 3: Difficulty */}
       <div className="col-span-3 sm:col-span-2 flex justify-center">
-        {getDifficultyBadge(prob.difficulty)}
+        {getDifficultyBadge(prob.difficulty, t)}
       </div>
 
       {/* Column 4: Acceptance Rate */}
@@ -293,7 +308,7 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
           {prob.acceptanceRate ? `${prob.acceptanceRate}%` : '58.4%'}
         </span>
         <span className="text-[10px] text-[#656d76] dark:text-[#848d97]">
-          {prob.totalSubmissions || 24} runs
+          {prob.totalSubmissions || 24} {t('runs')}
         </span>
       </div>
 
@@ -340,7 +355,7 @@ export const ProblemTableRow = React.memo(function ProblemTableRow({
           }`}
         >
           <span>
-            {prob.userStatus === 'SOLVED' ? 'Solve' : prob.userStatus === 'ATTEMPTED' ? 'Resume' : 'Start'}
+            {prob.userStatus === 'SOLVED' ? t('solveAgain') : prob.userStatus === 'ATTEMPTED' ? t('resume') : t('start')}
           </span>
           <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
         </Link>

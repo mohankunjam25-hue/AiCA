@@ -106,6 +106,40 @@ const FALLBACK_CATALOG_PROBLEMS: Record<string, Problem> = {
     totalSubmissions: 24,
     acceptedSubmissions: 15,
     acceptanceRate: 62.5,
+    translations: {
+      hi: {
+        title: 'सर्वाधिक जल संचयन पात्र (Container With Most Water)',
+        description: 'आपको लंबाई `n` का एक पूर्णांक एरे `height` दिया गया है। `n` ऊर्ध्वाधर रेखाएं खींची गई हैं ताकि `i-th` रेखा के दो छोर `(i, 0)` और `(i, height[i])` हों।\n\nदो ऐसी रेखाएं ज्ञात कीजिए जो x-अक्ष के साथ मिलकर एक ऐसा पात्र बनाएं जिसमें सबसे अधिक पानी आ सके।\n\n*पात्र में संचित होने वाले जल की अधिकतम मात्रा लौटाएँ।*\n\nध्यान दें कि आप पात्र को झुका नहीं सकते।',
+        constraints: [
+          'n == height.length',
+          '2 <= n <= 10^5',
+          '0 <= height[i] <= 10^4'
+        ],
+        examples: [
+          {
+            input: 'height = [1,8,6,2,5,4,8,3,7]',
+            output: '49',
+            explanation: 'इंडेक्स 1 और 8 के बीच अधिकतम क्षेत्रफल 49 बनता है।'
+          }
+        ]
+      },
+      hinglish: {
+        title: 'Container With Most Water',
+        description: 'Aapko length `n` ka ek integer array `height` diya gaya hai. `n` vertical lines draw ki gayi hain taaki `i-th` line ke do endpoints `(i, 0)` aur `(i, height[i])` hon.\n\nDo aisi lines find karein jo x-axis ke saath milkar ek container banayein jisme maximum paani store ho sake.\n\n*Container me store hone waale paani ka maximum amount return karein.*',
+        constraints: [
+          'n == height.length',
+          '2 <= n <= 10^5',
+          '0 <= height[i] <= 10^4'
+        ],
+        examples: [
+          {
+            input: 'height = [1,8,6,2,5,4,8,3,7]',
+            output: '49',
+            explanation: 'Index 1 aur index 8 ke beech max area 49 banta hai.'
+          }
+        ]
+      }
+    },
     createdBy: 'system',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -152,6 +186,38 @@ const FALLBACK_CATALOG_PROBLEMS: Record<string, Problem> = {
     totalSubmissions: 32,
     acceptedSubmissions: 18,
     acceptanceRate: 56.3,
+    translations: {
+      hi: {
+        title: 'बिना दोहराए सबसे लंबा उपस्ट्रिंग (Longest Substring Without Repeating)',
+        description: 'एक स्ट्रिंग `s` दी गई है, बिना किसी दोहराए गए वर्णों के **सबसे लंबे उपस्ट्रिंग (substring)** की लंबाई ज्ञात कीजिए।',
+        constraints: [
+          '0 <= s.length <= 5 * 10^4',
+          '`s` में अंग्रेजी अक्षर, अंक, प्रतीक और रिक्त स्थान होते हैं।'
+        ],
+        examples: [
+          {
+            input: 's = "abcabcbb"',
+            output: '3',
+            explanation: 'उत्तर "abc" है, जिसकी लंबाई 3 है।'
+          }
+        ]
+      },
+      hinglish: {
+        title: 'Longest Substring Without Repeating Characters',
+        description: 'Ek string `s` di gayi hai. Bina kisi duplicate characters ke **longest substring** ki length find karein.',
+        constraints: [
+          '0 <= s.length <= 5 * 10^4',
+          '`s` consists of English letters, digits, symbols and spaces.'
+        ],
+        examples: [
+          {
+            input: 's = "abcabcbb"',
+            output: '3',
+            explanation: 'Answer "abc" hai, jiski length 3 hai.'
+          }
+        ]
+      }
+    },
     createdBy: 'system',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -198,6 +264,40 @@ const FALLBACK_CATALOG_PROBLEMS: Record<string, Problem> = {
     totalSubmissions: 48,
     acceptedSubmissions: 36,
     acceptanceRate: 75.0,
+    translations: {
+      hi: {
+        title: 'दो संख्याओं का योग (Two Sum Optimal)',
+        description: 'एक पूर्णांक एरे `nums` और एक पूर्णांक `target` दिया गया है, तो उन दो संख्याओं के **इंडेक्स** लौटाएँ जिनका योग `target` के बराबर हो।\n\nआप मान सकते हैं कि प्रत्येक इनपुट के लिए ***सिर्फ एक ही समाधान*** मौजूद है, और आप एक ही तत्व को दो बार उपयोग नहीं कर सकते। आप उत्तर को किसी भी क्रम में लौटा सकते हैं।',
+        constraints: [
+          '2 <= nums.length <= 10^4',
+          '-10^9 <= nums[i] <= 10^9',
+          '-10^9 <= target <= 10^9'
+        ],
+        examples: [
+          {
+            input: 'nums = [2,7,11,15], target = 9',
+            output: '0 1',
+            explanation: 'क्योंकि nums[0] + nums[1] == 9 है, इसलिए हम [0, 1] लौटाते हैं।'
+          }
+        ]
+      },
+      hinglish: {
+        title: 'Two Sum Optimal',
+        description: 'Aapko ek integer array `nums` aur ek integer `target` diya gaya hai. Un do numbers ke **indices** return karein jinka sum `target` ke barabar ho.\n\nAap assume kar sakte hain ki har input ka ***sirf ek valid solution*** hoga, aur aap same element ko do baar use nahi kar sakte. Answer kisi bhi order me return kar sakte hain.',
+        constraints: [
+          '2 <= nums.length <= 10^4',
+          '-10^9 <= nums[i] <= 10^9',
+          '-10^9 <= target <= 10^9'
+        ],
+        examples: [
+          {
+            input: 'nums = [2,7,11,15], target = 9',
+            output: '0 1',
+            explanation: 'Kyunki nums[0] + nums[1] == 9 hai, isliye hum [0, 1] return karte hain.'
+          }
+        ]
+      }
+    },
     createdBy: 'system',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -270,6 +370,28 @@ export function WorkspacePage() {
       return;
     }
 
+    // 1. Check local storage cache for instant 0ms retrieval
+    const cacheKey = `aica_prob_trans_${problem.id}_${currentLanguage}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.description) {
+          setProblem((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              translations: {
+                ...(prev.translations || {}),
+                [currentLanguage]: parsed
+              }
+            };
+          });
+          return;
+        }
+      }
+    } catch {}
+
     let isCancelled = false;
     setIsTranslating(true);
 
@@ -278,6 +400,9 @@ export function WorkspacePage() {
       .then((res) => {
         if (!isCancelled && res.data?.data?.translation) {
           const newTranslation = res.data.data.translation;
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify(newTranslation));
+          } catch {}
           setProblem((prev) => {
             if (!prev) return prev;
             return {
@@ -312,6 +437,10 @@ export function WorkspacePage() {
     activeTranslation?.constraints && activeTranslation.constraints.length > 0
       ? activeTranslation.constraints
       : problem?.constraints || [];
+  const displayedExamples =
+    activeTranslation?.examples && activeTranslation.examples.length > 0
+      ? activeTranslation.examples
+      : problem?.examples || [];
 
   // Dynamic Browser Tab Title for Social & Deep Link Context
   useEffect(() => {
@@ -1082,17 +1211,17 @@ export function WorkspacePage() {
               {/* Examples (GitHub Code Block Style) */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-[#57606a] dark:text-[#8b949e] uppercase tracking-wider">{t('examples')}</h3>
-                {problem.examples.map((ex, idx) => (
+                {displayedExamples.map((ex, idx) => (
                   <div key={idx} className="p-3.5 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] text-xs font-mono space-y-2">
                     <div>
-                      <span className="text-[#57606a] dark:text-[#8b949e] font-sans block mb-1 font-semibold">Input:</span>
+                      <span className="text-[#57606a] dark:text-[#8b949e] font-sans block mb-1 font-semibold">{t('inputFormat')}:</span>
                       <CopyableCodeBlock
                         text={ex.input}
                         className="text-[#1f2328] dark:text-[#e6edf3] p-2 rounded bg-white dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] overflow-x-auto"
                       />
                     </div>
                     <div>
-                      <span className="text-[#57606a] dark:text-[#8b949e] font-sans block mb-1 font-semibold">Output:</span>
+                      <span className="text-[#57606a] dark:text-[#8b949e] font-sans block mb-1 font-semibold">{t('outputFormat')}:</span>
                       <CopyableCodeBlock
                         text={ex.output}
                         className="text-[#1a7f37] dark:text-[#3fb950] p-2 rounded bg-white dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] overflow-x-auto font-bold"
@@ -1100,6 +1229,7 @@ export function WorkspacePage() {
                     </div>
                     {ex.explanation && (
                       <p className="text-[#57606a] dark:text-[#8b949e] font-sans text-xs pt-1 border-t border-[#d0d7de] dark:border-[#30363d]">
+                        <span className="font-semibold text-[#24292f] dark:text-[#c9d1d9]">{t('explanation')}: </span>
                         {ex.explanation}
                       </p>
                     )}

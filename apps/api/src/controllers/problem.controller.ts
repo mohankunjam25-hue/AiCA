@@ -152,7 +152,7 @@ export async function getProblems(req: Request, res: Response): Promise<void> {
     const [problems, total] = await Promise.all([
       ProblemModel.find(filter)
         .select(
-          'title slug difficulty tags totalSubmissions acceptedSubmissions'
+          'title slug difficulty tags totalSubmissions acceptedSubmissions translations'
         )
         .skip(skip)
         .limit(limit)
@@ -246,7 +246,11 @@ export async function getProblems(req: Request, res: Response): Promise<void> {
         bestRuntimeMs: metric?.bestRuntimeMs,
         bestMemoryKb: metric?.bestMemoryKb,
         lastVerdict: metric?.lastVerdict,
-        solutionCode: metric?.solutionCode
+        solutionCode: metric?.solutionCode,
+        translations: p.translations ? {
+          hi: p.translations.hi?.title ? { title: p.translations.hi.title } : undefined,
+          hinglish: p.translations.hinglish?.title ? { title: p.translations.hinglish.title } : undefined
+        } : undefined
       };
     });
 
