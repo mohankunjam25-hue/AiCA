@@ -21,7 +21,8 @@ import {
   Plus,
   PanelLeftClose,
   PanelLeftOpen,
-  Eye
+  Eye,
+  AlignLeft
 } from 'lucide-react';
 import {
   Problem,
@@ -39,6 +40,7 @@ import { useEditorPreferencesStore } from '../store/useEditorPreferencesStore';
 import { toast } from '../store/useToastStore';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatPipelineStage } from '../utils/statusPresentation';
+import { formatSourceCode } from '../utils/codeFormatter';
 
 const CodeExecutionVisualizerModal = React.lazy(() =>
   import('./visualizer/CodeExecutionVisualizerModal').then((m) => ({
@@ -214,6 +216,60 @@ export function MonacoWorkspace({
     } catch {}
   };
 
+  // Code Formatting Handler (Monaco Document Formatter with Multi-Language Smart Fallback)
+  const handleFormatCode = async () => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    const model = editor.getModel();
+    if (!model) return;
+
+    const prevText = model.getValue();
+    let formatted = false;
+
+    // 1. Try Monaco native document formatter (native for JS/TS)
+    try {
+      const formatAction = editor.getAction('editor.action.formatDocument');
+      if (formatAction && formatAction.isSupported()) {
+        await formatAction.run();
+        const currentText = model.getValue();
+        if (currentText !== prevText) {
+          formatted = true;
+        }
+      }
+    } catch {
+      // Native formatter not supported or failed
+    }
+
+    // 2. Fallback / Universal smart formatter (especially for Python, C++, Java)
+    if (!formatted) {
+      const currentText = model.getValue();
+      const cleaned = formatSourceCode(currentText, language, editorPrefs.tabSize || 4);
+      if (cleaned !== currentText) {
+        const fullRange = model.getFullModelRange();
+        editor.pushUndoStop();
+        editor.executeEdits('code-formatter', [
+          {
+            range: fullRange,
+            text: cleaned,
+            forceMoveMarkers: true
+          }
+        ]);
+        editor.pushUndoStop();
+        formatted = true;
+      }
+    }
+
+    if (formatted) {
+      toast.success('Code formatted');
+    } else {
+      toast.info('Code is already formatted');
+    }
+  };
+
+  const handleFormatCodeRef = useRef(handleFormatCode);
+  handleFormatCodeRef.current = handleFormatCode;
+
   // Ephemeral Custom Run
   const handleRunCustom = async () => {
     setIsRunningCustom(true);
@@ -364,7 +420,7 @@ export function MonacoWorkspace({
     }
   };
 
-  // Reusable Keyboard Shortcuts (Ctrl+Enter to Run, Ctrl+Shift+Enter to Submit, Ctrl+` to toggle console)
+  // Reusable Keyboard Shortcuts (Ctrl+Enter to Run, Ctrl+Shift+Enter to Submit, Ctrl+` to toggle console, Shift+Alt+F to format)
   useKeyboardShortcuts([
     {
       key: 'Enter',
@@ -390,6 +446,14 @@ export function MonacoWorkspace({
       description: 'Toggle Test Console',
       allowInInputs: true,
       action: () => setIsConsoleCollapsed((prev) => !prev)
+    },
+    {
+      key: 'f',
+      alt: true,
+      shift: true,
+      description: 'Format Code',
+      allowInInputs: true,
+      action: () => handleFormatCode()
     }
   ]);
 
@@ -449,6 +513,16 @@ export function MonacoWorkspace({
             aria-label="Reset Code"
           >
             <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Format Code Button */}
+          <button
+            onClick={handleFormatCode}
+            className="p-1.5 rounded-lg text-xs text-[#656d76] dark:text-[#848d97] hover:text-[#1f2328] dark:hover:text-[#e6edf3] bg-white dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d] shadow-2xs transition cursor-pointer flex items-center justify-center group"
+            title={`Format Code (${isMacOS() ? '⌥+⇧+F' : 'Shift+Alt+F'})`}
+            aria-label="Format Code"
+          >
+            <AlignLeft className="w-3.5 h-3.5 group-hover:text-[#8250df] transition-colors" />
           </button>
 
           {/* Quick Preferences Popover Trigger */}
@@ -549,6 +623,26 @@ export function MonacoWorkspace({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Format Document Quick Action */}
+                <div className="pt-2 border-t border-[#d0d7de]/60 dark:border-[#30363d]/60">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPreferences(false);
+                      handleFormatCode();
+                    }}
+                    className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#f6f8fa] hover:bg-[#eaeef2] dark:bg-[#21262d] dark:hover:bg-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] text-xs font-semibold transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <AlignLeft className="w-3.5 h-3.5 text-[#8250df]" />
+                      Format Document
+                    </span>
+                    <span className="px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded text-[#656d76] dark:text-[#848d97]">
+                      {isMacOS() ? '⌥⇧F' : 'Shift+Alt+F'}
+                    </span>
+                  </button>
                 </div>
               </div>
             )}
@@ -691,10 +785,18 @@ export function MonacoWorkspace({
             theme={isDark ? "vs-dark" : "light"}
             value={code}
             onChange={handleCodeChange}
-            onMount={(editor) => {
+            onMount={(editor, monaco) => {
               editorRef.current = editor;
               editor.layout();
               setTimeout(() => editor.layout(), 50);
+
+              // Register Format Document command directly in Monaco editor instance
+              editor.addCommand(
+                monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF,
+                () => {
+                  handleFormatCodeRef.current?.();
+                }
+              );
             }}
             options={{
               fontSize: editorPrefs.fontSize,

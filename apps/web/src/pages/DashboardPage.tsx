@@ -16,10 +16,17 @@ import {
   ExternalLink,
   Loader2,
   Compass,
-  ArrowUpRight
+  ArrowUpRight,
+  Swords,
+  Skull,
+  Zap,
+  RefreshCw,
+  Clock
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useDataCacheStore } from '../store/useDataCacheStore';
+import { toast } from '../store/useToastStore';
+import { getErrorMessage } from '../utils/errorUtils';
 import { DataFetchErrorCard } from '../components/ui/DataFetchErrorCard';
 import { api } from '../services/api';
 
@@ -45,10 +52,45 @@ interface CatalogProblem {
   acceptanceRate?: number;
 }
 
+interface DailyBossData {
+  boss: {
+    id: string;
+    title: string;
+    slug: string;
+    difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+    tags: string[];
+    description: string;
+    constraints: string[];
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    timeLimitMs: number;
+    memoryLimitKb: number;
+    totalTestCases: number;
+  };
+  isDefeated: boolean;
+  userSubmission?: {
+    executionTimeMs?: number;
+    memoryUsedKb?: number;
+    compositeScore?: number;
+    language?: string;
+    submittedAt?: string;
+  };
+  resetCountdown: {
+    hours: number;
+    minutes: number;
+    formatted: string;
+  };
+  reward: {
+    xp: number;
+    ratingGain: string;
+    badge: string;
+  };
+}
+
 interface DashboardCacheData {
   submissions: SubmissionItem[];
   catalogProblems: CatalogProblem[];
   activityMap: Record<string, number>;
+  dailyBoss?: DailyBossData | null;
   stats: {
     solved: number;
     total: number;
@@ -66,6 +108,8 @@ export function DashboardPage() {
   const [submissions, setSubmissions] = useState<SubmissionItem[]>(initialCache?.submissions || []);
   const [catalogProblems, setCatalogProblems] = useState<CatalogProblem[]>(initialCache?.catalogProblems || []);
   const [activityMap, setActivityMap] = useState<Record<string, number>>(initialCache?.activityMap || {});
+  const [dailyBoss, setDailyBoss] = useState<DailyBossData | null>(initialCache?.dailyBoss || null);
+  const [isSummoningBoss, setIsSummoningBoss] = useState<boolean>(false);
   const [stats, setStats] = useState(
     initialCache?.stats || {
       solved: profile?.problemsSolved || 0,
@@ -89,10 +133,11 @@ export function DashboardPage() {
     setLoading(true);
     setFetchError(null);
     try {
-      const [subRes, heatRes, probRes] = await Promise.allSettled([
+      const [subRes, heatRes, probRes, bossRes] = await Promise.allSettled([
         api.get('/submissions/my?limit=8'),
         api.get('/submissions/activity-heatmap'),
-        api.get('/problems?page=1&limit=15&sortBy=latest')
+        api.get('/problems?page=1&limit=15&sortBy=latest'),
+        api.get('/daily-boss')
       ]);
 
       const allRejected =
@@ -108,6 +153,7 @@ export function DashboardPage() {
       let updatedProblems = catalogProblems;
       let updatedMap = activityMap;
       let updatedStats = stats;
+      let updatedBoss = dailyBoss;
 
       if (subRes.status === 'fulfilled' && subRes.value.data?.data?.submissions) {
         updatedSubs = subRes.value.data.data.submissions;
@@ -131,12 +177,17 @@ export function DashboardPage() {
         updatedProblems = probRes.value.data.data.problems;
         setCatalogProblems(updatedProblems);
       }
+      if (bossRes.status === 'fulfilled' && bossRes.value.data?.data) {
+        updatedBoss = bossRes.value.data.data;
+        setDailyBoss(updatedBoss);
+      }
 
       // Save fresh snapshot to in-memory cache
       useDataCacheStore.getState().set<DashboardCacheData>(cacheKey, {
         submissions: updatedSubs,
         catalogProblems: updatedProblems,
         activityMap: updatedMap,
+        dailyBoss: updatedBoss,
         stats: updatedStats
       });
     } catch (err) {
@@ -144,6 +195,22 @@ export function DashboardPage() {
       setFetchError('Unable to synchronize live dashboard metrics.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSummonBoss = async () => {
+    setIsSummoningBoss(true);
+    try {
+      const res = await api.post('/daily-boss/summon', {});
+      toast.success(res.data?.message || 'A ferocious new AI Boss has entered the Arena!');
+      const refreshed = await api.get('/daily-boss');
+      if (refreshed.data?.data) {
+        setDailyBoss(refreshed.data.data);
+      }
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, 'Failed to summon AI Boss'));
+    } finally {
+      setIsSummoningBoss(false);
     }
   };
 
@@ -334,11 +401,11 @@ export function DashboardPage() {
           </Link>
           {isAllCompleted ? (
             <Link
-              to="/leaderboard"
-              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1.5"
+              to={dailyBoss?.boss?.slug ? `/workspace/${dailyBoss.boss.slug}` : '/problems'}
+              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white shadow-xs transition flex items-center gap-1.5"
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-200" />
-              Check Ranking
+              <Swords className="w-3.5 h-3.5 text-white" />
+              Slay Daily Boss
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           ) : (
@@ -353,43 +420,75 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* 1.5 Milestone Celebration Banner (Triggered when 100% challenges are solved) */}
-      {isAllCompleted && (
-        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-amber-500/10 to-indigo-500/10 border border-emerald-500/30 dark:border-emerald-500/20 shadow-xs relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      {/* 1.5 Active Daily AI Boss Fight Arena Banner */}
+      {dailyBoss && (
+        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-red-500/10 via-amber-500/10 to-purple-500/10 border-2 border-red-500/30 dark:border-red-500/40 shadow-sm relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-md">
+              <Swords className="w-6 h-6 animate-pulse" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold text-[#1f2328] dark:text-[#f0f6fc] flex items-center gap-1.5">
-                  Curriculum Conquered! All {catalogTotal} Challenges Mastered
-                  <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-                </h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                  AST GRADE A+
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-red-600 text-white tracking-wider flex items-center gap-1 shadow-2xs">
+                  <Skull className="w-3 h-3" />
+                  DAILY AI BOSS FIGHT
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                  L6 HARD &bull; DUAL-ORACLE
+                </span>
+                <span className="text-[10px] font-mono text-[#57606a] dark:text-[#8b949e] flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  Resets in {dailyBoss.resetCountdown?.formatted || '24h'}
                 </span>
               </div>
-              <p className="text-xs text-[#57606a] dark:text-[#8b949e] max-w-2xl leading-relaxed">
-                You have solved every core challenge in the catalog with deterministic compiler verification. Next, take on Asymptotic Optimization Quests, explore Step-by-Step Algorithms, or climb the Global Leaderboard.
+              <h2 className="text-sm sm:text-base font-bold text-[#1f2328] dark:text-[#f0f6fc] tracking-tight">
+                {dailyBoss.boss.title}
+              </h2>
+              <p className="text-xs text-[#57606a] dark:text-[#8b949e] max-w-2xl leading-relaxed line-clamp-2">
+                {dailyBoss.boss.description.split('\n')[0]}
               </p>
+              {dailyBoss.isDefeated && dailyBoss.userSubmission && (
+                <div className="flex items-center gap-3 text-xs font-mono text-[#1a7f37] dark:text-[#3fb950] font-semibold pt-0.5">
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    BOSS DEFEATED TODAY!
+                  </span>
+                  <span className="text-[#57606a] dark:text-[#8b949e]">
+                    Runtime: {dailyBoss.userSubmission.executionTimeMs}ms
+                  </span>
+                  <span className="text-[#57606a] dark:text-[#8b949e]">
+                    Score: {dailyBoss.userSubmission.compositeScore} pts
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <Link
-              to="/algorithms"
-              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] hover:border-[#0969da] dark:hover:border-[#58a6ff] hover:text-[#0969da] dark:hover:text-[#58a6ff] transition flex items-center gap-1 shadow-2xs"
+            <button
+              onClick={handleSummonBoss}
+              disabled={isSummoningBoss}
+              className="px-3 py-2 rounded-md text-xs font-semibold bg-white dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] hover:border-[#8250df] hover:text-[#8250df] transition flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+              title="Summon a fresh AI Boss problem with dual-oracle validation"
             >
-              <Compass className="w-3.5 h-3.5 text-[#0969da]" />
-              Visualizer
-            </Link>
+              {isSummoningBoss ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5 text-[#8250df]" />
+              )}
+              Summon New Duel
+            </button>
+
             <Link
-              to="/leaderboard"
-              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043] text-white shadow-xs transition flex items-center gap-1"
+              to={`/workspace/${dailyBoss.boss.slug}`}
+              className={`px-4 py-2 rounded-md text-xs font-bold text-white shadow-xs transition flex items-center gap-1.5 ${
+                dailyBoss.isDefeated
+                  ? 'bg-[#1f883d] dark:bg-[#238636] hover:bg-[#1a7f37] dark:hover:bg-[#2ea043]'
+                  : 'bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700'
+              }`}
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-200" />
-              Leaderboard
+              <Swords className="w-3.5 h-3.5" />
+              {dailyBoss.isDefeated ? 'Replay Boss Duel' : 'Enter Boss Arena & Slay'}
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -412,8 +511,9 @@ export function DashboardPage() {
               / {catalogTotal} {isAllCompleted ? 'Mastered' : 'challenges'}
             </span>
             {isAllCompleted && (
-              <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 ml-auto">
-                100% 🏆
+              <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800 ml-auto flex items-center gap-1 animate-pulse">
+                <Swords className="w-3 h-3" />
+                BOSS ARENA
               </span>
             )}
           </div>
@@ -421,12 +521,18 @@ export function DashboardPage() {
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 isAllCompleted
-                  ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                  ? 'bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500'
                   : 'bg-[#2ea043]'
               }`}
               style={{ width: `${Math.min(100, Math.max(5, completionPercentage))}%` }}
             />
           </div>
+          {isAllCompleted && (
+            <p className="text-[10px] text-amber-600 dark:text-amber-400 font-mono font-semibold flex items-center gap-1">
+              <Sparkles className="w-3 h-3" />
+              Prestige Tier: Un-Googleable AI Boss Fights
+            </p>
+          )}
         </div>
 
         {/* Tile 2: Executions */}
@@ -672,7 +778,35 @@ export function DashboardPage() {
             <div className="p-3 space-y-2.5">
               {recommendedChallenges.length === 0 ? (
                 <div className="space-y-2.5">
-                  {/* Quest 1: Asymptotic Refactoring */}
+                  {/* Quest 1: Daily AI Boss Duel */}
+                  <div className="p-3 rounded-md bg-[#fff8f7] dark:bg-[#1a0c0c] border border-red-200 dark:border-red-900/60 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Swords className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+                        <span className="font-bold text-xs text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                          {dailyBoss?.boss?.title || 'Daily AI Boss Duel'}
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full border text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 border-red-300 dark:border-red-800">
+                        BOSS HARD
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57606a] dark:text-[#8b949e] leading-relaxed line-clamp-2">
+                      {dailyBoss?.boss?.description
+                        ? dailyBoss.boss.description.split('\n')[0]
+                        : 'Conquer today’s un-Googleable AI synthesized algorithmic duel with dual-oracle validation.'}
+                    </p>
+                    <Link
+                      to={dailyBoss?.boss?.slug ? `/workspace/${dailyBoss.boss.slug}` : '/problems'}
+                      className="w-full flex items-center justify-center gap-1.5 py-1 text-center rounded-md bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
+                    >
+                      <Swords className="w-3 h-3" />
+                      {dailyBoss?.isDefeated ? 'Replay Boss Duel' : 'Slay Daily Boss'}
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+
+                  {/* Quest 2: Asymptotic Refactoring */}
                   <div className="p-3 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 min-w-0">
