@@ -45,4 +45,24 @@ describe('ProblemDescriptionRenderer Tokenizer & Formatter', () => {
     const nodes = renderFormattedInline(plain);
     expect(nodes.length).toBe(1);
   });
+
+  it('should handle formatted headings like **Problem Statement** or ### **Input Format:** without residual asterisks or colons', () => {
+    const boldHeadingRegex = /^\*\*([^*]+)\*\*[:\s]*$/;
+    const mdHeadingRegex = /^(#{1,6})\s*(.+)$/;
+
+    const match1 = '**Problem Statement**'.match(boldHeadingRegex);
+    expect(match1).not.toBeNull();
+    const cleanHeading1 = match1?.[1].trim().replace(/[:\s]+$/, '');
+    expect(cleanHeading1).toBe('Problem Statement');
+
+    const match2 = '**Input Format:**'.match(boldHeadingRegex);
+    expect(match2).not.toBeNull();
+    const cleanHeading2 = match2?.[1].trim().replace(/[:\s]+$/, '');
+    expect(cleanHeading2).toBe('Input Format');
+
+    const match3 = '### **Input Format:**'.match(mdHeadingRegex);
+    expect(match3).not.toBeNull();
+    const cleanHeading3 = match3?.[2].trim().replace(/^\*{1,2}|\*{1,2}$/g, '').replace(/[:\s]+$/, '');
+    expect(cleanHeading3).toBe('Input Format');
+  });
 });

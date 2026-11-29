@@ -68,6 +68,12 @@ export function renderFormattedInline(text: string): React.ReactNode[] {
 function CodeBlockRenderer({ code, language }: { code: string; language?: string }) {
   const [copied, setCopied] = useState(false);
 
+  const normalizedLang = (language || '').toLowerCase().trim();
+  const isRealCode = Boolean(
+    normalizedLang &&
+    !['text', 'txt', 'plaintext', 'format', 'io', 'input', 'output', 'sample'].includes(normalizedLang)
+  );
+
   const handleCopy = () => {
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(code);
@@ -76,12 +82,21 @@ function CodeBlockRenderer({ code, language }: { code: string; language?: string
     }
   };
 
+  // If this is an abstract format schema or plain text example, render a clean, understated format box
+  if (!isRealCode) {
+    return (
+      <div className="my-2 rounded-md border border-[#d0d7de]/70 dark:border-[#30363d]/70 bg-[#f6f8fa]/80 dark:bg-[#161b22]/40 px-3 py-2 font-mono text-xs text-[#1f2328] dark:text-[#f0f6fc] overflow-x-auto leading-relaxed">
+        <code>{code}</code>
+      </div>
+    );
+  }
+
   return (
     <div className="relative group my-3 rounded-lg border border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#0d1117] overflow-hidden">
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#d0d7de]/60 dark:border-[#30363d]/60 bg-white/70 dark:bg-[#161b22]/70 text-[10px] text-[#57606a] dark:text-[#8b949e]">
         <div className="flex items-center gap-1.5 font-mono uppercase font-semibold">
           <Terminal className="w-3 h-3 text-[#57606a] dark:text-[#8b949e]" />
-          <span>{language || 'Input / Output Format'}</span>
+          <span>{language}</span>
         </div>
         <button
           type="button"
@@ -173,26 +188,31 @@ export const ProblemDescriptionRenderer: React.FC<ProblemDescriptionRendererProp
     }
 
     // Check for Section Headings
-    // 1. Markdown standard: ### Heading
-    const mdHeadingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+    // 1. Markdown standard: ### Heading (also strips surrounding ** if present e.g. ### **Heading**)
+    const mdHeadingMatch = trimmed.match(/^(#{1,6})\s*(.+)$/);
     if (mdHeadingMatch) {
       flushList();
+      const cleanHeading = mdHeadingMatch[2]
+        .trim()
+        .replace(/^\*{1,2}|\*{1,2}$/g, '')
+        .replace(/[:\s]+$/, '');
       blocks.push({
         type: 'heading',
         level: mdHeadingMatch[1].length,
-        text: mdHeadingMatch[2].trim()
+        text: cleanHeading
       });
       continue;
     }
 
-    // 2. Standalone bold line: **Problem Statement**, **Input Format**, etc.
-    const boldHeadingMatch = trimmed.match(/^\*\*([^*]+)\*\*$/);
+    // 2. Standalone bold line: **Problem Statement**, **Input Format:**, etc.
+    const boldHeadingMatch = trimmed.match(/^\*\*([^*]+)\*\*[:\s]*$/);
     if (boldHeadingMatch) {
       flushList();
+      const cleanHeading = boldHeadingMatch[1].trim().replace(/[:\s]+$/, '');
       blocks.push({
         type: 'heading',
         level: 3,
-        text: boldHeadingMatch[1].trim()
+        text: cleanHeading
       });
       continue;
     }

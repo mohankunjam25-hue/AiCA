@@ -228,6 +228,21 @@ const AlgorithmJsonSchema = {
   ]
 };
 
+function cleanCodeString(code: any, fallback: string): string {
+  if (typeof code !== 'string' || !code.trim()) return fallback;
+  let cleaned = code.trim();
+  if (cleaned.startsWith('```')) {
+    cleaned = cleaned.replace(/^```[a-zA-Z0-9_-]*\r?\n?/, '').replace(/\r?\n?```$/, '').trim();
+  }
+  if (cleaned.includes('\\n')) {
+    cleaned = cleaned
+      .replace(/\\r\\n/g, '\n')
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, '    ');
+  }
+  return cleaned || fallback;
+}
+
 export class GeminiAnalysisClient {
   private readonly router: AiProviderRouter;
 
@@ -451,15 +466,46 @@ export class GeminiAnalysisClient {
             explanation: ex.explanation ? String(ex.explanation) : undefined
           }))
         : [],
-      starterCode: {
-        python: parsed.starterCode?.python || 'def solution():\n    pass\n',
-        javascript: parsed.starterCode?.javascript || 'function solution() {\n}\n',
-        cpp: parsed.starterCode?.cpp || '#include <iostream>\nusing namespace std;\nint main() {\n    return 0;\n}\n',
-        java: parsed.starterCode?.java || 'public class Solution {\n    public static void main(String[] args) {\n    }\n}\n'
-      },
+      starterCode: (() => {
+        const cleanCanonical = cleanCodeString(
+          parsed.referenceSolutions?.canonicalPython || parsed.starterCode?.python,
+          'import sys\n\ndef solve():\n    pass\n\nif __name__ == "__main__":\n    solve()\n'
+        );
+        let cleanPyStarter = cleanCodeString(
+          parsed.starterCode?.python,
+          'def solution():\n    # TODO: Implement your solution here\n    pass\n'
+        );
+
+        // If the LLM accidentally duplicated the full working reference solution into starterCode:
+        if (cleanPyStarter.trim() === cleanCanonical.trim() && cleanCanonical.length > 50) {
+          cleanPyStarter = `# Implement your solution below\ndef solve():\n    # TODO: Write your algorithm here\n    pass\n\nif __name__ == '__main__':\n    solve()\n`;
+        }
+
+        return {
+          python: cleanPyStarter,
+          javascript: cleanCodeString(
+            parsed.starterCode?.javascript,
+            'function solution() {\n  // TODO: Implement your solution here\n}\n'
+          ),
+          cpp: cleanCodeString(
+            parsed.starterCode?.cpp,
+            '#include <iostream>\nusing namespace std;\n\nint main() {\n    // TODO: Implement your solution here\n    return 0;\n}\n'
+          ),
+          java: cleanCodeString(
+            parsed.starterCode?.java,
+            'import java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        // TODO: Implement your solution here\n    }\n}\n'
+          )
+        };
+      })(),
       referenceSolutions: {
-        canonicalPython: parsed.referenceSolutions?.canonicalPython || parsed.starterCode?.python || 'import sys\nprint("0")\n',
-        secondaryOracle: parsed.referenceSolutions?.secondaryOracle || parsed.referenceSolutions?.canonicalPython || 'import sys\nprint("0")\n'
+        canonicalPython: cleanCodeString(
+          parsed.referenceSolutions?.canonicalPython || parsed.starterCode?.python,
+          'import sys\nprint("0")\n'
+        ),
+        secondaryOracle: cleanCodeString(
+          parsed.referenceSolutions?.secondaryOracle || parsed.referenceSolutions?.canonicalPython,
+          'import sys\nprint("0")\n'
+        )
       },
       testCases: normalizedTestCases.length > 0 ? normalizedTestCases : [
         { id: 'tc-1', input: '0', expectedOutput: '0', isPublic: true, isEdgeCase: false },

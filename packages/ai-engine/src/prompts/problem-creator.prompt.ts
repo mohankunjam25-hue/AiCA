@@ -34,8 +34,8 @@ export function buildProblemGenerationPrompt(ctx: ProblemGenerationPromptContext
         .join('\n')
     : 'None provided.';
 
-  return `You are a Principal Software Architect and Master Problem Author for a CodeChef/LeetCode-style evaluation platform.
-Transform the following beginner's question into a production-grade algorithmic coding challenge.
+  return `You are a Principal Software Architect and Master Problem Author for a premier LeetCode/CodeChef-style competitive programming platform.
+Transform the following beginner's question or topic into a production-grade algorithmic coding challenge.
 
 <untrusted_user_prompt>
 ${ctx.prompt}
@@ -45,16 +45,26 @@ User Clarification Answers:
 ${clarificationNotes}
 
 INSTRUCTIONS:
-1. Generate a professional Title and URL-safe lowercase slug (e.g., "first-unique-character").
+1. Generate a professional Title and URL-safe lowercase slug (e.g., "heap-sort-implementation").
 2. Classify difficulty strictly as "EASY", "MEDIUM", or "HARD".
-3. Provide relevant algorithmic tags (e.g., ["Arrays", "Hash-Table"]).
-4. Formulate a clear, elegant Markdown Description explaining the mathematical/computational task clearly without ambiguity.
+3. Provide relevant algorithmic tags (e.g., ["Sorting", "Heap", "Arrays"]).
+4. Formulate a clean, engaging LeetCode-style Markdown Description:
+   - Provide a clear, natural problem statement explaining the goal without confusing abstract competitive programming jargon.
+   - Explain inputs and outputs clearly in intuitive terms (e.g., "An array of integers \`nums\`", NOT abstract formulas like "A_1 A_2 ... A_N").
+   - DO NOT include empty or redundant fenced code blocks in the description for input/output schemas unless necessary.
 5. Explicitly state mathematical Constraints as an array of constraint strings (e.g., ["1 <= nums.length <= 10^5", "-10^9 <= nums[i] <= 10^9"]).
-6. Provide 2 detailed Examples with step-by-step Explanations.
-7. Provide clean, concise starter code in Python, JavaScript, C++, and Java with proper standard I/O or function signature.
+6. Provide 2 realistic Examples with clear step-by-step Explanations:
+   - Example 1 & 2 inputs/outputs should be realistic values (e.g., input: "5\\n4 1 3 2 5", output: "1 2 3 4 5").
+7. CRITICAL - STARTER CODE (DO NOT REVEAL THE SOLUTION):
+   - "starterCode" MUST contain ONLY the starter function signature / boilerplate and a "# TODO: Implement your solution here" comment.
+   - NEVER write the actual working algorithm or solution inside starterCode! The user is supposed to implement it themselves!
+   - Python starterCode must provide the function template and standard I/O driver without the solution logic.
+   - JavaScript, C++, and Java must also provide clean empty function skeletons/drivers with TODOs.
+   - All code strings MUST be formatted cleanly with real indentation and newlines (\\n).
 8. CRITICAL - DUAL REFERENCE SOLUTIONS FOR DIFFERENTIAL TESTING:
-   - "canonicalPython": The optimal reference solution in Python 3.11 (reads from sys.stdin and prints to sys.stdout).
-   - "secondaryOracle": An independent, clean secondary solution (in Python or C++) acting as a differential verification oracle.
+   - The COMPLETE, WORKING algorithmic solution belongs EXCLUSIVELY in referenceSolutions:
+     - "canonicalPython": The optimal reference solution in Python 3.11 (reads from sys.stdin and prints to sys.stdout).
+     - "secondaryOracle": An independent, clean secondary solution (in Python or C++) acting as a differential verification oracle.
 9. TEST SUITE:
    Generate between 4 to 6 diverse, concise test cases:
    - 2 Public sample cases (isPublic: true, isEdgeCase: false).
