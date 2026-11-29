@@ -45,6 +45,7 @@ import { useEditorPreferencesStore } from '../store/useEditorPreferencesStore';
 import { api } from '../services/api';
 import { calculateUserBadges, DynamicBadge } from '../utils/badgeCalculator';
 import { AchievementShowcaseModal } from '../components/AchievementShowcaseModal';
+import { EditProfileModal } from '../components/EditProfileModal';
 import { getErrorMessage } from '../utils/errorUtils';
 import { useIsMobile, useCatalogSummary } from '../hooks';
 
@@ -98,14 +99,11 @@ export function ProfilePage() {
   const [settingsSubTab, setSettingsSubTab] = useState<'appearance' | 'editor' | 'notifications' | 'security' | 'all'>('appearance');
   const [activitySubTab, setActivitySubTab] = useState<'heatmap' | 'submissions' | 'badges' | 'all'>('heatmap');
 
-  // Edit form state
+  // Edit form state (synced with profile)
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [bio, setBio] = useState(profile?.bio || '');
   const [githubHandle, setGithubHandle] = useState(profile?.githubHandle || '');
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatarUrl || '');
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Settings: Notification preferences
   const [notifyVerdicts, setNotifyVerdicts] = useState(true);
@@ -146,39 +144,6 @@ export function ProfilePage() {
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   }, []);
-
-  const handleRandomAvatar = useCallback(() => {
-    const randomSeed = Math.random().toString(36).substring(7);
-    setAvatarUrl(`https://api.dicebear.com/7.x/identicon/svg?seed=${randomSeed}`);
-  }, []);
-
-  const handleSaveProfile = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setErrorMsg(null);
-    setSaveSuccess(false);
-
-    try {
-      const res = await api.patch('/auth/profile', {
-        fullName,
-        bio,
-        githubHandle,
-        avatarUrl,
-      });
-
-      const updated = res.data.data.profile;
-      updateProfile(updated);
-      setSaveSuccess(true);
-      setTimeout(() => {
-        setIsEditModalOpen(false);
-        setSaveSuccess(false);
-      }, 1000);
-    } catch (err: any) {
-      setErrorMsg(getErrorMessage(err, 'Failed to update profile'));
-    } finally {
-      setSaving(false);
-    }
-  }, [fullName, bio, githubHandle, avatarUrl, updateProfile]);
 
   const handleChangePassword = useCallback((e: React.FormEvent) => {
     e.preventDefault();
@@ -1969,114 +1934,22 @@ export function ProfilePage() {
       {/* ================================================================== */}
       {/* 5. EDIT PROFILE MODAL                                              */}
       {/* ================================================================== */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 relative">
-            <button
-              onClick={() => setIsEditModalOpen(false)}
-              className="absolute top-5 right-5 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-1">
-              Edit Developer Profile
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-              Update your public persona, bio, and social connections.
-            </p>
-
-            {errorMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
-                {errorMsg}
-              </div>
-            )}
-
-            {saveSuccess && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                Profile updated successfully!
-              </div>
-            )}
-
-            <form onSubmit={handleSaveProfile} className="space-y-4 text-xs font-medium">
-              <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Mohan Kunjam"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-900 dark:text-slate-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1">Bio</label>
-                <textarea
-                  rows={3}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Brief summary of your algorithmic focus..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-900 dark:text-slate-100 resize-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1">GitHub Username</label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 text-slate-400">@</span>
-                  <input
-                    type="text"
-                    value={githubHandle}
-                    onChange={(e) => setGithubHandle(e.target.value)}
-                    placeholder="github_username"
-                    className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-slate-700 dark:text-slate-300">Avatar Image URL</label>
-                  <button
-                    type="button"
-                    onClick={handleRandomAvatar}
-                    className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    Generate Random Avatar
-                  </button>
-                </div>
-                <input
-                  type="url"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-900 dark:text-slate-100 font-mono text-[11px]"
-                />
-              </div>
-
-              <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-semibold transition disabled:opacity-60 cursor-pointer"
-                >
-                  {saving ? 'Saving...' : 'Save Profile'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        initialFullName={profile?.fullName || fullName}
+        initialBio={profile?.bio || bio}
+        initialGithubHandle={profile?.githubHandle || githubHandle}
+        initialAvatarUrl={profile?.avatarUrl || avatarUrl}
+        username={user?.username}
+        onProfileUpdated={(updatedProfile) => {
+          updateProfile(updatedProfile);
+          setFullName(updatedProfile.fullName || '');
+          setBio(updatedProfile.bio || '');
+          setGithubHandle(updatedProfile.githubHandle || '');
+          setAvatarUrl(updatedProfile.avatarUrl || '');
+        }}
+      />
 
       {/* Achievement Trophy Showcase Modal */}
       <AchievementShowcaseModal
