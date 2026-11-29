@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { api } from '../services/api';
@@ -16,8 +16,19 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const redirectUrl = searchParams.get('redirect');
 
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+
+  // Fast redirect if user is already authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const isAdminOrInstructor = user.role === 'ADMIN' || user.role === 'INSTRUCTOR';
+      const targetUrl = redirectUrl || (isAdminOrInstructor ? '/admin/dashboard' : '/dashboard');
+      navigate(targetUrl, { replace: true });
+    }
+  }, [isAuthenticated, user, redirectUrl, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

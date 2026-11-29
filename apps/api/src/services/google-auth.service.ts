@@ -70,4 +70,46 @@ export class GoogleAuthService {
       throw new Error(verifyErr.message || 'Invalid or expired Google credential token');
     }
   }
+
+  /**
+   * Verifies Google Access Token by querying Google's UserInfo API.
+   * Used when client authenticates via useGoogleLogin() token flow.
+   */
+  static async verifyAccessToken(accessToken: string): Promise<VerifiedGoogleUser> {
+    if (!accessToken || typeof accessToken !== 'string') {
+      throw new Error('Google access token is missing or malformed');
+    }
+
+    try {
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      });
+
+      if (!userInfoRes.ok) {
+        throw new Error('Failed to verify Google access token with Google server');
+      }
+
+      const payload: any = await userInfoRes.json();
+      if (!payload || !payload.sub || !payload.email) {
+        throw new Error('Google userinfo response is missing subject or email. Kripya valid Google account use karein.');
+      }
+
+      if (payload.email_verified !== true) {
+        throw new Error('Aapka yeh email Google me exist nahi karta hai ya verified nahi hai. Kripya valid Google account use karein.');
+      }
+
+      return {
+        googleId: payload.sub,
+        email: payload.email.toLowerCase().trim(),
+        name: payload.name,
+        picture: payload.picture,
+        emailVerified: true
+      };
+    } catch (err: any) {
+      console.warn('[GoogleAuthService] Access token verification failed:', err.message);
+      throw new Error(err.message || 'Invalid or expired Google access token');
+    }
+  }
 }

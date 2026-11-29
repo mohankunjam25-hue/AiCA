@@ -19,6 +19,7 @@ import {
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { ThemeToggle } from './ThemeToggle';
+import { LanguageSelector } from './LanguageSelector';
 import { AiCALogo } from './AiCALogo';
 import { useScrollTrigger } from '../hooks';
 
@@ -174,10 +175,11 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
           className="flex-1 flex justify-center items-end h-full relative overflow-visible"
         />
 
-        {/* Right Section: ONLY Avatar when authenticated (GitHub Style) + LFtL actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right Section: Language Selector, Theme Toggle & Avatar (GitHub Style) */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Portal target for LFtL actions (Details, Inspector, Code Editor, Fullscreen) */}
           <div id="lftl-header-right" className="flex items-center gap-1.5 shrink-0 relative" />
+          <LanguageSelector variant="dropdown" />
           {!isAuthenticated && <ThemeToggle />}
 
           {isAuthenticated ? (

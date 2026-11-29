@@ -88,6 +88,28 @@ const ProblemSchema = new Schema<ProblemDocument>({
   }],
   totalSubmissions: { type: Number, default: 0 },
   acceptedSubmissions: { type: Number, default: 0 },
+  translations: {
+    hi: {
+      title: { type: String },
+      description: { type: String },
+      constraints: [{ type: String }],
+      examples: [{
+        input: { type: String },
+        output: { type: String },
+        explanation: { type: String }
+      }]
+    },
+    hinglish: {
+      title: { type: String },
+      description: { type: String },
+      constraints: [{ type: String }],
+      examples: [{
+        input: { type: String },
+        output: { type: String },
+        explanation: { type: String }
+      }]
+    }
+  },
   createdBy: { type: String, required: true } // PostgreSQL UUID
 }, {
   timestamps: true,

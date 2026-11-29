@@ -39,6 +39,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
      * Enforces a 3000ms timeout so a cold-starting backend never hangs the frontend.
      */
     initAuth: async () => {
+      // Fast exit if user already authenticated in memory
+      if (get().isAuthenticated && get().accessToken) {
+        set({ isInitializing: false });
+        return;
+      }
+
       try {
         const res = await axios.post(
           `${API_BASE_URL}/auth/refresh`,
@@ -59,15 +65,21 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } catch {
         // No active session, cold-start timeout, or expired cookie
       }
-      set({
-        accessToken: null,
-        user: null,
-        profile: null,
-        isAuthenticated: false,
-        isInitializing: false
-      });
-      localStorage.removeItem('aica_user');
-      localStorage.removeItem('aica_profile');
+
+      // Race condition guard: only wipe if user did NOT authenticate while refresh request was in flight
+      if (!get().isAuthenticated || !get().accessToken) {
+        set({
+          accessToken: null,
+          user: null,
+          profile: null,
+          isAuthenticated: false,
+          isInitializing: false
+        });
+        localStorage.removeItem('aica_user');
+        localStorage.removeItem('aica_profile');
+      } else {
+        set({ isInitializing: false });
+      }
     },
 
     setStudentPreviewMode: (enabled: boolean) => {
