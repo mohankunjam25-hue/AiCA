@@ -40,7 +40,7 @@ import { useEditorPreferencesStore } from '../store/useEditorPreferencesStore';
 import { toast } from '../store/useToastStore';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatPipelineStage } from '../utils/statusPresentation';
-import { formatSourceCode } from '../utils/codeFormatter';
+import { formatSourceCode, normalizeSourceCode } from '../utils/codeFormatter';
 
 const CodeExecutionVisualizerModal = React.lazy(() =>
   import('./visualizer/CodeExecutionVisualizerModal').then((m) => ({
@@ -170,11 +170,11 @@ export function MonacoWorkspace({
     const savedDraft = localStorage.getItem(draftKey);
 
     if (savedDraft) {
-      setCode(savedDraft);
+      setCode(normalizeSourceCode(savedDraft));
     } else {
       const defaultCode =
         problem.starterCode?.[language] || LANGUAGE_CONFIGS[language].defaultBoilerplate;
-      setCode(defaultCode);
+      setCode(normalizeSourceCode(defaultCode));
     }
   }, [problem, language]);
 
@@ -182,8 +182,9 @@ export function MonacoWorkspace({
   useEffect(() => {
     if (loadedCode) {
       setLanguage(loadedCode.language);
-      setCode(loadedCode.code);
-      localStorage.setItem(`draft_${problem.id}_${loadedCode.language}`, loadedCode.code);
+      const cleanCode = normalizeSourceCode(loadedCode.code);
+      setCode(cleanCode);
+      localStorage.setItem(`draft_${problem.id}_${loadedCode.language}`, cleanCode);
     }
   }, [loadedCode, problem.id]);
 
@@ -210,7 +211,7 @@ export function MonacoWorkspace({
     }
     const defaultCode =
       problem.starterCode?.[language] || LANGUAGE_CONFIGS[language].defaultBoilerplate;
-    setCode(defaultCode);
+    setCode(normalizeSourceCode(defaultCode));
     try {
       localStorage.removeItem(`draft_${problem.id}_${language}`);
     } catch {}

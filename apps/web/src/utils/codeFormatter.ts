@@ -1,6 +1,32 @@
 import { SupportedLanguage } from '@aica/shared';
 
 /**
+ * Normalizes source code loaded from JSON, APIs, drafts, or markdown snippets.
+ * Unescapes literal '\n' and '\t', strips accidental markdown backticks,
+ * and standardizes line endings.
+ */
+export function normalizeSourceCode(rawCode: string | undefined): string {
+  if (!rawCode) return '';
+  let code = rawCode;
+
+  // 1. Strip markdown fences if present (e.g. ```python ... ```)
+  const trimmed = code.trim();
+  if (trimmed.startsWith('```')) {
+    code = trimmed.replace(/^```[a-zA-Z0-9_-]*\r?\n?/, '').replace(/\r?\n?```$/, '').trim();
+  }
+
+  // 2. Unescape escaped characters if the string contains literal '\n'
+  if (code.includes('\\n')) {
+    code = code
+      .replace(/\\r\\n/g, '\n')
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, '    ');
+  }
+
+  return code;
+}
+
+/**
  * Formats C-style source code (C++, Java, JavaScript) with intelligent brace-level
  * indentation, comment/string protection, and whitespace normalization.
  */
@@ -134,13 +160,15 @@ export function formatSourceCode(
 ): string {
   if (!rawCode || !rawCode.trim()) return rawCode;
 
+  const code = normalizeSourceCode(rawCode);
+
   switch (language) {
     case 'cpp':
     case 'java':
     case 'javascript':
-      return formatCStyle(rawCode, tabSize);
+      return formatCStyle(code, tabSize);
     case 'python':
     default:
-      return formatPython(rawCode, tabSize);
+      return formatPython(code, tabSize);
   }
 }
