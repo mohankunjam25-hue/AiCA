@@ -47,6 +47,7 @@ import { useDataCacheStore } from '../store/useDataCacheStore';
 import { useDebounce, useIsMobile, useCatalogSummary, useUserProgressSummary } from '../hooks';
 import { ProblemGridCard, ProblemTableRow } from '../components/ProblemListItems';
 import { getErrorMessage } from '../utils/errorUtils';
+import { useTranslation } from '../i18n/translations';
 
 const ShareProblemModal = React.lazy(() =>
   import('../components/ShareProblemModal').then((m) => ({ default: m.ShareProblemModal }))
@@ -252,6 +253,7 @@ const SORT_OPTIONS: { label: string; value: ProblemSortOption }[] = [
 ];
 
 export function ProblemListPage() {
+  const { t, currentLanguage } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
   const isMobile = useIsMobile();
@@ -682,12 +684,12 @@ export function ProblemListPage() {
           {/* ============================================================== */}
           <div className="flex items-center gap-2 mt-5 overflow-x-auto pb-1 border-b border-[#d0d7de]/70 dark:border-[#30363d]">
             {[
-              { id: 'unsolved', label: 'New & Unsolved', icon: Sparkles, badgeColor: 'text-indigo-600 dark:text-indigo-400' },
-              { id: 'solved', label: 'Solved Questions', icon: CheckCircle2, badgeColor: 'text-[#1a7f37] dark:text-[#3fb950]' },
-              { id: 'pending', label: 'In-Progress / Pending', icon: Clock, badgeColor: 'text-[#9a6700] dark:text-[#d29922]' },
-              { id: 'all', label: 'Full Catalog', icon: BookOpen, count: pagination.total || totalCatalog },
-              { id: 'tracks', label: 'Algorithm Tracks', icon: Award, badgeColor: 'text-[#8250df] dark:text-[#a371f7]' },
-              { id: 'practice', label: 'My Practice Lab', icon: Code2, badgeColor: 'text-purple-600 dark:text-purple-400' }
+              { id: 'unsolved', label: t('tabUnsolved'), icon: Sparkles, badgeColor: 'text-indigo-600 dark:text-indigo-400' },
+              { id: 'solved', label: t('tabSolved'), icon: CheckCircle2, badgeColor: 'text-[#1a7f37] dark:text-[#3fb950]' },
+              { id: 'pending', label: t('tabPending'), icon: Clock, badgeColor: 'text-[#9a6700] dark:text-[#d29922]' },
+              { id: 'all', label: t('tabFullCatalog'), icon: BookOpen, count: pagination.total || totalCatalog },
+              { id: 'tracks', label: t('tabTracks'), icon: Award, badgeColor: 'text-[#8250df] dark:text-[#a371f7]' },
+              { id: 'practice', label: t('tabPracticeLab'), icon: Code2, badgeColor: 'text-purple-600 dark:text-purple-400' }
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -1073,7 +1075,7 @@ export function ProblemListPage() {
                       <input
                         ref={searchInputRef}
                         type="text"
-                        placeholder="Search problems by title, keywords or tags... (Press '/' to focus)"
+                        placeholder={t('searchProblemsPlaceholder')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="w-full pl-9 pr-14 py-2 rounded-lg border border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#0d1117] text-xs text-[#1f2328] dark:text-[#f0f6fc] placeholder-[#8c959f] dark:placeholder-[#6e7681] focus:ring-1 focus:ring-[#0969da] dark:focus:ring-[#58a6ff] outline-none transition"
@@ -1111,7 +1113,7 @@ export function ProblemListPage() {
                         title="Reset all filters"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Reset</span>
+                        <span>{t('resetFilters')}</span>
                       </button>
                     )}
                   </div>
@@ -1121,10 +1123,10 @@ export function ProblemListPage() {
                     {/* Segmented Difficulty Bar */}
                     <div className="inline-flex rounded-lg p-0.5 bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]">
                       {[
-                        { id: 'ALL', label: 'All Difficulties' },
-                        { id: 'EASY', label: 'Easy' },
-                        { id: 'MEDIUM', label: 'Medium' },
-                        { id: 'HARD', label: 'Hard' }
+                        { id: 'ALL', label: t('allDifficulties') },
+                        { id: 'EASY', label: t('easy') },
+                        { id: 'MEDIUM', label: t('medium') },
+                        { id: 'HARD', label: t('hard') }
                       ].map((tab) => (
                         <button
                           key={tab.id}
@@ -1146,7 +1148,7 @@ export function ProblemListPage() {
                     {/* Selected Topic Badge / Selector */}
                     <div className="flex items-center gap-2">
                       <span className="text-[#656d76] dark:text-[#848d97] text-[11px] font-medium hidden sm:inline">
-                        Filter by Topic:
+                        {t('filterByTopic')}:
                       </span>
                       <select
                         value={selectedTag}
