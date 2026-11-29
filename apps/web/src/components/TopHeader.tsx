@@ -180,35 +180,6 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
           <div id="lftl-header-right" className="flex items-center gap-1.5 shrink-0 relative" />
           {!isAuthenticated && <ThemeToggle />}
 
-          {isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'INSTRUCTOR') && (
-            <button
-              type="button"
-              onClick={() => {
-                if (location.pathname.startsWith('/admin')) {
-                  setStudentPreviewMode(true);
-                  navigate('/problems');
-                } else {
-                  setStudentPreviewMode(false);
-                  navigate('/admin/dashboard');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 shadow-2xs transition cursor-pointer"
-              title={location.pathname.startsWith('/admin') ? 'Switch to Student View' : 'Go to Admin Mission Control'}
-            >
-              {location.pathname.startsWith('/admin') ? (
-                <>
-                  <Eye className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
-                  <span className="hidden xs:inline sm:inline">View as Student</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
-                  <span className="hidden xs:inline sm:inline">Admin Console</span>
-                </>
-              )}
-            </button>
-          )}
-
           {isAuthenticated ? (
             <div className="relative">
               {/* Profile Avatar Trigger Button: ONLY Avatar shown */}

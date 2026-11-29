@@ -29,6 +29,7 @@ interface MobileProfileViewProps {
   avatarUrl?: string;
   activityStats: { solved: number; total: number; streak: number; longestStreak: number };
   badges: DynamicBadge[];
+  onSelectBadge?: (badge: DynamicBadge) => void;
   submissions: any[];
   theme: 'light' | 'dark' | 'system';
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
@@ -54,6 +55,7 @@ export function MobileProfileView({
   avatarUrl,
   activityStats,
   badges,
+  onSelectBadge,
   submissions,
   theme,
   setTheme,
@@ -183,14 +185,22 @@ export function MobileProfileView({
                 return (
                   <div
                     key={badge.id}
-                    className={`shrink-0 w-[160px] p-3 rounded-2xl border ${
+                    onClick={() => onSelectBadge?.(badge)}
+                    role="button"
+                    tabIndex={0}
+                    className={`shrink-0 w-[160px] p-3 rounded-2xl border cursor-pointer active:scale-95 transition-all ${
                       badge.unlocked
-                        ? 'bg-white dark:bg-[#161b22] border-[#d0d7de] dark:border-[#30363d]'
+                        ? 'bg-white dark:bg-[#161b22] border-emerald-300 dark:border-emerald-700/60 shadow-xs'
                         : 'bg-[#f6f8fa] dark:bg-[#0d1117] border-[#d0d7de]/50 dark:border-[#30363d]/50 opacity-55'
                     }`}
                   >
-                    <div className="mb-1.5">
+                    <div className="mb-1.5 flex items-center justify-between">
                       <BadgeIcon className={`w-5 h-5 ${badge.unlocked ? badge.color : 'text-[#8c959f]'}`} />
+                      {badge.unlocked && (
+                        <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
+                          {badge.rarity}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs font-bold truncate">{badge.name}</div>
                     <div className="text-[10px] text-[#656d76] dark:text-[#848d97] line-clamp-2 mt-0.5">
