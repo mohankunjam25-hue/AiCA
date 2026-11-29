@@ -20,6 +20,7 @@ import {
   FlowchartCanvasHandle,
 } from '../components/flowchart/FlowchartCanvas';
 import { FlowchartBlockPalette } from '../components/flowchart/FlowchartBlockPalette';
+import { ProblemDescriptionRenderer } from '../components/ProblemDescriptionRenderer';
 import { api } from '../services/api';
 
 export function LFtLPage() {
@@ -417,8 +418,8 @@ export function LFtLPage() {
               <h2 className="text-base font-bold text-white mb-2">
                 {problem.title}
               </h2>
-              <div className="text-slate-300 leading-relaxed whitespace-pre-wrap font-sans">
-                {problem.description}
+              <div className="text-slate-300 leading-relaxed font-sans">
+                <ProblemDescriptionRenderer content={problem.description} />
               </div>
             </div>
 
