@@ -19,6 +19,7 @@ import {
   GitFork
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
+import { useTranslation } from '../i18n/translations';
 import { useDataCacheStore } from '../store/useDataCacheStore';
 import { api } from '../services/api';
 import { ThemeToggle } from './ThemeToggle';
@@ -39,6 +40,7 @@ interface QuickProblem {
 }
 
 export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -225,10 +227,10 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
             >
               <span className="flex items-center gap-3">
                 <Home className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff]" />
-                <span>Home (Daily Hub)</span>
+                <span>{t('navHomeHub')}</span>
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                POTD
+                {t('potd')}
               </span>
             </Link>
 
@@ -242,7 +244,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
               }`}
             >
               <BookOpen className="w-4 h-4 text-[#1a7f37] dark:text-[#3fb950]" />
-              Problems
+              {t('navProblems')}
             </Link>
 
             <Link
@@ -255,7 +257,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
               }`}
             >
               <Workflow className="w-4 h-4 text-[#8250df] dark:text-[#a371f7]" />
-              Algorithms
+              {t('navAlgorithms')}
             </Link>
 
             <Link
@@ -286,7 +288,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
               }`}
             >
               <Trophy className="w-4 h-4 text-[#9a6700] dark:text-[#d29922]" />
-              Leaderboards
+              {t('navLeaderboard')}
             </Link>
 
             <Link
@@ -299,7 +301,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
               }`}
             >
               <Users className="w-4 h-4 text-[#8250df] dark:text-[#a371f7]" />
-              Developers
+              {t('navDevelopers')}
             </Link>
 
             <Link
@@ -319,12 +321,12 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
                 {(user?.role === 'ADMIN' || user?.role === 'INSTRUCTOR') && !isStudentPreviewMode ? (
                   <>
                     <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                    <span>Admin Mission Control</span>
+                    <span>{t('adminTitle')}</span>
                   </>
                 ) : (
                   <>
                     <BarChart2 className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff]" />
-                    <span>Dashboard (Analytics)</span>
+                    <span>{t('navDashboard')}</span>
                   </>
                 )}
               </span>
@@ -355,7 +357,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
                   className="flex items-center gap-3 px-3 py-2 rounded-md text-xs font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition"
                 >
                   <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                  Mission Control
+                  {t('adminTitle')}
                 </Link>
                 <Link
                   to="/admin/problems?create=true"
@@ -363,7 +365,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
                   className="flex items-center gap-3 px-3 py-2 rounded-md text-xs font-semibold text-[#8250df] dark:text-[#bc8cff] hover:bg-[#8250df15] dark:hover:bg-[#bc8cff15] transition"
                 >
                   <PlusCircle className="w-4 h-4 text-[#8250df] dark:text-[#bc8cff]" />
-                  Create Question
+                  {t('navCreateProblem')}
                 </Link>
                 <Link
                   to="/admin/problems"
@@ -371,7 +373,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
                   className="flex items-center gap-3 px-3 py-2 rounded-md text-xs font-semibold text-[#0969da] dark:text-[#58a6ff] hover:bg-[#0969da15] dark:hover:bg-[#58a6ff15] transition"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  Manage Catalog
+                  {t('manageCatalog')}
                 </Link>
               </div>
             </>
@@ -402,7 +404,7 @@ export function SidebarDrawer({ isOpen, onClose }: SidebarDrawerProps) {
                     type="text"
                     value={filterSearch}
                     onChange={(e) => setFilterSearch(e.target.value)}
-                    placeholder="Find a problem..."
+                    placeholder={t('searchQuickProblems')}
                     className="w-full pl-8 pr-2.5 py-1 text-xs rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] text-[#1f2328] dark:text-[#e6edf3] placeholder-[#656d76] dark:placeholder-[#848d97] focus:outline-hidden focus:ring-1 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]"
                   />
                 </div>

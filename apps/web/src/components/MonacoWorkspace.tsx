@@ -41,6 +41,7 @@ import { toast } from '../store/useToastStore';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatPipelineStage } from '../utils/statusPresentation';
 import { formatSourceCode, normalizeSourceCode } from '../utils/codeFormatter';
+import { useTranslation } from '../i18n/translations';
 
 const CodeExecutionVisualizerModal = React.lazy(() =>
   import('./visualizer/CodeExecutionVisualizerModal').then((m) => ({
@@ -67,6 +68,7 @@ export function MonacoWorkspace({
   isPanelCollapsed = false,
   onTogglePanelCollapse
 }: MonacoWorkspaceProps) {
+  const { t } = useTranslation();
   const isDark = useThemeStore((s) => s.isDark);
   const editorPrefs = useEditorPreferencesStore();
   const { isOnline } = useOnlineStatus();
@@ -723,7 +725,7 @@ export function MonacoWorkspace({
                 ? "Running tests..."
                 : `Run against test inputs (${isMacOS() ? '⌘+Enter' : 'Ctrl+Enter'})`
             }
-            aria-label="Run Code"
+            aria-label={t('runCode')}
           >
             {isRunningCustom ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1a7f37] dark:text-[#3fb950]" />
@@ -742,9 +744,9 @@ export function MonacoWorkspace({
                 ? "Network is offline (submission disabled)"
                 : isSubmitting
                 ? "Evaluating submission..."
-                : `Submit for official ranking and AI evaluation (${isMacOS() ? '⌘+Shift+Enter' : 'Ctrl+Shift+Enter'})`
+                : `${t('submit')} (${isMacOS() ? '⌘+Shift+Enter' : 'Ctrl+Shift+Enter'})`
             }
-            aria-label="Submit Solution"
+            aria-label={t('submit')}
           >
             {isSubmitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -865,7 +867,7 @@ export function MonacoWorkspace({
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#1a7f37] dark:text-[#3fb950]" />
-              <span>Test Cases ({publicTestCases.length})</span>
+              <span>{t('testCases')} ({publicTestCases.length})</span>
             </button>
 
             <button
@@ -881,7 +883,7 @@ export function MonacoWorkspace({
               }`}
             >
               <Cpu className="w-3.5 h-3.5 text-blue-500" />
-              <span>Custom Input</span>
+              <span>{t('customInput')}</span>
             </button>
 
             <button
@@ -896,7 +898,7 @@ export function MonacoWorkspace({
               }`}
             >
               <Terminal className="w-3.5 h-3.5 text-purple-500" />
-              <span>Execution Console</span>
+              <span>{t('executionConsole')}</span>
             </button>
           </div>
 

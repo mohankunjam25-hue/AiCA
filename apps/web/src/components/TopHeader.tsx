@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { useTranslation } from '../i18n/translations';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageSelector } from './LanguageSelector';
 import { AiCALogo } from './AiCALogo';
@@ -28,6 +29,7 @@ interface TopHeaderProps {
 }
 
 export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
+  const { t } = useTranslation();
   const { isScrolled, scrollProgress } = useScrollTrigger({ threshold: 20 });
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -90,21 +92,21 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
   // Determine page title context for top bar
   const getPageTitle = () => {
     const path = location.pathname;
-    if (path === '/') return 'Daily Coding Hub';
-    if (path.startsWith('/problems')) return 'Problem Catalog';
-    if (path.startsWith('/algorithms')) return 'Algorithm Visualizer';
-    if (path.startsWith('/workspace')) return 'Interactive Code Lab';
-    if (path.startsWith('/leaderboard')) return 'Global Leaderboards';
-    if (path.startsWith('/developers')) return 'Developer Community';
-    if (path.startsWith('/dashboard')) return 'Developer Dashboard';
-    if (path.startsWith('/profile')) return 'Developer Profile';
-    if (path.startsWith('/admin/dashboard') || path === '/admin') return 'Admin Mission Control';
+    if (path === '/') return t('pageTitleHome');
+    if (path.startsWith('/problems')) return t('pageTitleProblems');
+    if (path.startsWith('/algorithms')) return t('pageTitleAlgorithms');
+    if (path.startsWith('/workspace')) return t('pageTitleWorkspace');
+    if (path.startsWith('/leaderboard')) return t('pageTitleLeaderboard');
+    if (path.startsWith('/developers')) return t('pageTitleDevelopers');
+    if (path.startsWith('/dashboard')) return t('pageTitleDashboard');
+    if (path.startsWith('/profile')) return t('pageTitleProfile');
+    if (path.startsWith('/admin/dashboard') || path === '/admin') return t('pageTitleAdmin');
     if (path.startsWith('/admin/problems')) {
-      return location.search.includes('create=true') ? 'Problem Authoring Studio' : 'Problem Management';
+      return location.search.includes('create=true') ? t('pageTitleAuthoring') : t('pageTitleManagement');
     }
-    if (path.startsWith('/admin/proposals')) return 'Proposal Reviews';
-    if (path.startsWith('/create-problem')) return 'Problem Studio';
-    return 'AI Code Evolution Lab';
+    if (path.startsWith('/admin/proposals')) return t('pageTitleProposals');
+    if (path.startsWith('/create-problem')) return t('pageTitleStudio');
+    return t('pageTitleDefault');
   };
 
   return (
@@ -256,7 +258,7 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[#1f2328] dark:text-[#e6edf3] hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition cursor-pointer text-left font-medium"
                     >
                       <UserIcon className="w-4 h-4 text-[#0969da] dark:text-[#58a6ff]" />
-                      <span>Your Profile</span>
+                      <span>{t('navProfile')}</span>
                     </button>
 
                     <button
@@ -273,12 +275,12 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                       {(user?.role === 'ADMIN' || user?.role === 'INSTRUCTOR') && !isStudentPreviewMode ? (
                         <>
                           <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                          <span>Admin Mission Control</span>
+                          <span>{t('adminTitle')}</span>
                         </>
                       ) : (
                         <>
                           <LayoutDashboard className="w-4 h-4 text-[#8250df] dark:text-[#a371f7]" />
-                          <span>Your Dashboard</span>
+                          <span>{t('navDashboard')}</span>
                         </>
                       )}
                     </button>
@@ -289,7 +291,7 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[#1f2328] dark:text-[#e6edf3] hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition cursor-pointer text-left font-medium"
                     >
                       <History className="w-4 h-4 text-[#9a6700] dark:text-[#d29922]" />
-                      <span>Submission History</span>
+                      <span>{t('tabSubmissions')}</span>
                     </button>
 
                     <button
@@ -298,7 +300,7 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[#1f2328] dark:text-[#e6edf3] hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition cursor-pointer text-left font-medium"
                     >
                       <Trophy className="w-4 h-4 text-[#bf8700] dark:text-[#e3b341]" />
-                      <span>Global Rankings</span>
+                      <span>{t('navLeaderboard')}</span>
                     </button>
                   </div>
 
@@ -419,7 +421,7 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                     className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[#cf222e] dark:text-[#f85149] hover:bg-[#ffebe9] dark:hover:bg-[#f851491a] transition cursor-pointer text-left font-semibold"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Sign Out</span>
+                    <span>{t('signOut')}</span>
                   </button>
                 </div>
               )}
@@ -430,7 +432,7 @@ export function TopHeader({ onOpenSidebar }: TopHeaderProps) {
                 to="/login"
                 className="px-3 py-1.5 rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] hover:bg-[#eaeef2] dark:hover:bg-[#30363d] text-xs font-semibold transition"
               >
-                Sign In
+                {t('signIn')}
               </Link>
               <Link
                 to="/register"
