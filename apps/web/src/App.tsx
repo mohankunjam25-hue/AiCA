@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { TopHeader } from './components/TopHeader';
 import { MobileBottomNav } from './components/mobile/MobileBottomNav';
+import { Footer } from './components/Footer';
 
 const SidebarDrawer = React.lazy(() =>
   import('./components/SidebarDrawer').then((m) => ({ default: m.SidebarDrawer }))
@@ -271,31 +272,7 @@ function AppLayout() {
         </ErrorBoundary>
       </main>
       {!isAuthPage && !isStudioPage && (
-        <footer className="hidden md:block border-t border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#161b22] py-8 text-center text-xs text-[#57606a] dark:text-[#8b949e] transition-colors duration-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-[#1f2328] dark:text-[#e6edf3]">AI Code Evolution Lab</span>
-              <span className="text-[#8c959f] dark:text-[#6e7681]">&bull;</span>
-              <span className="text-[#1a7f37] dark:text-[#3fb950] font-mono text-[11px] font-semibold">GV2 Release</span>
-            </div>
-            <div className="flex items-center gap-6 text-[#57606a] dark:text-[#8b949e]">
-              <Link to="/problems" className="hover:text-[#1f2328] dark:hover:text-[#e6edf3] transition">Catalog</Link>
-              <Link to="/algorithms" className="hover:text-[#1f2328] dark:hover:text-[#e6edf3] transition">Visualizer</Link>
-              <Link to="/leaderboard" className="hover:text-[#1f2328] dark:hover:text-[#e6edf3] transition">Rankings</Link>
-              <a
-                href="https://github.com/mohankunjam25-hue/AiCA"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-[#1f2328] dark:hover:text-[#e6edf3] transition"
-              >
-                GitHub
-              </a>
-            </div>
-            <p className="text-[#8c959f] dark:text-[#6e7681]">
-              &copy; {new Date().getFullYear()} Team AICA. Built for collaborative code analysis.
-            </p>
-          </div>
-        </footer>
+        <Footer />
       )}
       </div>
       {/* Native Mobile Bottom Navigation Bar */}
